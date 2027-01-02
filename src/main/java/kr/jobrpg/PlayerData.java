@@ -44,7 +44,7 @@ public class PlayerData {
     public long comboAt, rightTick;
     public int swingN;
     public int enhSlot = -1;
-    public long lastWhiff;
+    public long lastWhiff, lastAirCast;
     /** 길찾기 목적지 */
     public org.bukkit.Location navLoc;
     public String navName;

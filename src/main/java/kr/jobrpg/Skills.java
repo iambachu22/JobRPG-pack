@@ -81,7 +81,12 @@ public final class Skills {
     }
 
     private static void fire(Player p, PlayerData d, Skill s) {
-        if (s.fn.cast(p, d)) {
+        boolean ok = s.fn.cast(p, d);
+        if (!ok && System.currentTimeMillis() - d.lastAirCast > 900) {   // 대상이 없어도 이펙트는 나가게
+            d.lastAirCast = System.currentTimeMillis();
+            Motion.cast(p);
+        }
+        if (ok) {
             Motion.cast(p);
             d.cooldowns.put(s.id, now() + s.cooldown * 1000L);
             d.faith = Math.max(0, d.faith - s.faith);

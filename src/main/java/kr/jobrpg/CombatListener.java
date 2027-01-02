@@ -25,6 +25,14 @@ public class CombatListener implements Listener {
 
     public CombatListener(JobRPG pl) { this.pl = pl; }
 
+    /** 확률 치명타: 기본 15%, 암살자 25%, 검사 20% (행운 물약 +5%) */
+    static double critChance(PlayerData d) {
+        String line = Jobs.line(d);
+        double c = "assassin".equals(line) ? 0.25 : "swordsman".equals(line) ? 0.20 : 0.15;
+        if (Village.buff(d, "luck")) c += 0.05;
+        return c;
+    }
+
     /** 플레이어 화살 궤적 */
     @EventHandler(ignoreCancelled = true)
     public void onShoot(org.bukkit.event.entity.ProjectileLaunchEvent e) {
@@ -65,7 +73,7 @@ public class CombatListener implements Listener {
             if (dd < bestD) { bestD = dd; best = le; }
         }
         if (best == null) {
-            if (Items.isWeapon(hand) && Items.canUse(p, hand)) Motion.whiff(p, wt);
+            if (Items.isWeapon(hand) ? Items.canUse(p, hand) : e.getAction() == org.bukkit.event.block.Action.LEFT_CLICK_AIR) Motion.whiff(p, wt);
             return;
         }
         // 블록에 가려지면 안 됨
@@ -120,8 +128,10 @@ public class CombatListener implements Listener {
                     long tick = attacker.getWorld().getFullTime();
                     double charge = Math.min(1.0, (tick - d.lastMeleeTick) / cd);
                     d.lastMeleeTick = tick;
-                    crit = ev.isCritical();
-                    dmg += ad * (0.2 + 0.8 * charge * charge) * (crit ? 1.5 : 1.0);
+                    if (ev.isCritical()) dmg /= 1.5;   // 점프 크리티컬 없앰
+                    crit = charge > 0.7 && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < critChance(d);
+                    dmg += ad * (0.2 + 0.8 * charge * charge);
+                    if (crit) dmg *= 1.6;
                 }
                 // 암살자: 등 뒤에서 때리면 1.3배 / 독 바르기
                 if ("assassin".equals(Jobs.line(d))) {
@@ -140,6 +150,7 @@ public class CombatListener implements Listener {
             } else if (damager instanceof AbstractArrow arrow) {
                 dmg += ad * 1.2;
                 dmg *= Fx.jobBuff(attacker);
+                if (java.util.concurrent.ThreadLocalRandom.current().nextDouble() < critChance(d)) { dmg *= 1.5; crit = true; }
                 if ("sniper".equals(Jobs.line(d))) {
                     double headY = target.getLocation().getY() + target.getHeight() * 0.75;
                     if (arrow.getLocation().getY() >= headY) {
