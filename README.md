@@ -48,3 +48,4 @@ JobRPG 마인크래프트 플러그인 전용 리소스팩입니다. 플러그�
 | 1.61.0 | `06a9715c5d33aa3dc442d71f436473ac11734233.zip` |
 | 1.62.0 | `d8119d5f11f2ac08969a89cb3bdddaaf2309461c.zip` |
 | 1.63.0 | `97749dd7e34a28e6c7fb9c83e71e6bdc2df1374f.zip` |
+| 1.64.0 | `b2eddcb0ded7b429ba416270355098e1aeb9877f.zip` |
