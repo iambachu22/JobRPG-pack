@@ -33,6 +33,7 @@ public class InputListener implements Listener {
         pl.apply(p);
         PlayerData d = pl.data(p);
         Gui.giveMenuItem(p);
+        Fx.later(2, () -> { if (p.isOnline()) pl.sendToMapWorld(p); });
         SkillBook.cleanup(d);
         SkillBook.checkAuto(p);
         if (d.job == null) {
@@ -46,6 +47,8 @@ public class InputListener implements Listener {
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
+        org.bukkit.World mw = pl.mapWorld();
+        if (mw != null && !e.getRespawnLocation().getWorld().equals(mw)) e.setRespawnLocation(mw.getSpawnLocation().add(0.5, 0, 0.5));
         Fx.later(1, () -> { if (p.isOnline()) { pl.apply(p); p.setHealth(Fx.maxHp(p)); Gui.giveMenuItem(p); } });
     }
 

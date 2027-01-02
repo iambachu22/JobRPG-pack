@@ -95,37 +95,51 @@ public final class JobRPG extends JavaPlugin {
         return worldMap();
     }
 
-    /** 새 월드를 처음 열 때 한 번: 시작 마을을 (0,0)에, 월드 경계, NPC 2명 */
+    /** 오픈월드 (플러그인이 만든 이어진 땅 월드). 준비 전에는 null */
+    private org.bukkit.World mapWorld;
+
+    public org.bukkit.World mapWorld() { return mapWorld; }
+
+    /** 오픈월드를 찾거나 새로 만들고, 처음이면 시작 마을·월드 경계·NPC 준비 */
     private void setupWorld() {
-        if (Bukkit.getWorlds().isEmpty()) return;
-        org.bukkit.World w = Bukkit.getWorlds().get(0);
+        org.bukkit.World w = null;
+        for (org.bukkit.World o : Bukkit.getWorlds()) if (o.getGenerator() instanceof MapGenerator) { w = o; break; }
+        if (w == null) {
+            getLogger().info("오픈월드를 만드는 중... (처음 한 번은 시간이 걸립니다)");
+            org.bukkit.WorldCreator wc = org.bukkit.WorldCreator.ofKey(new NamespacedKey(this, "openworld"))
+                    .generator(new MapGenerator(worldMap())).biomeProvider(worldMap())
+                    .environment(org.bukkit.World.Environment.NORMAL);
+            w = wc.createWorld();
+        }
+        if (w == null) { getLogger().severe("오픈월드를 만들지 못했습니다"); return; }
+        mapWorld = w;
         NamespacedKey key = new NamespacedKey(this, "setup");
-        if (w.getPersistentDataContainer().has(key, org.bukkit.persistence.PersistentDataType.BYTE)) return;
-        boolean mapWorld = w.getGenerator() instanceof MapGenerator;
-        if (mapWorld) {
+        if (!w.getPersistentDataContainer().has(key, org.bukkit.persistence.PersistentDataType.BYTE)) {
+            int y = ((MapGenerator) w.getGenerator()).height(w.getSeed(), 0, 0) + 1;
             w.getChunkAt(0, 0).load();
-            w.setSpawnLocation(0, ((MapGenerator) w.getGenerator()).height(w.getSeed(), 0, 0) + 1, 0);
+            w.setSpawnLocation(0, y, 0);
             w.getWorldBorder().setCenter(0, 0);
             w.getWorldBorder().setSize(WorldMap.HALF * 2);
-            for (org.bukkit.World o : Bukkit.getWorlds()) if (o.getEnvironment() == org.bukkit.World.Environment.NETHER) {
-                o.getWorldBorder().setCenter(0, 0);
-                o.getWorldBorder().setSize(WorldMap.HALF * 2 / 8.0);
+            org.bukkit.Location s = w.getSpawnLocation();
+            String[][] list = {{"master", "3"}, {"board", "-3"}};
+            for (String[] e : list) {
+                int x = s.getBlockX() + Integer.parseInt(e[1]), z = s.getBlockZ() + 2;
+                w.getChunkAt(x >> 4, z >> 4).load();
+                org.bukkit.Location l = new org.bukkit.Location(w, x + 0.5, w.getHighestBlockYAt(x, z) + 1, z + 0.5);
+                l.setYaw(180);
+                Quests.spawnNpc(l, e[0]);
             }
-            getLogger().info("오픈월드 지도 월드 준비 완료: 시작 마을 (0,0), 월드 크기 " + (WorldMap.HALF * 2) + "칸");
-        } else {
-            getLogger().warning("지도 월드가 아닙니다. bukkit.yml 에 generator: JobRPG 를 넣고 world 폴더를 지운 뒤 다시 켜면 지도대로 만들어집니다.");
+            w.getPersistentDataContainer().set(key, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            getLogger().info("시작 마을 (0,0) · 월드 크기 " + (WorldMap.HALF * 2) + "칸 · NPC 2명 준비 완료");
         }
-        org.bukkit.Location s = w.getSpawnLocation();
-        String[][] list = {{"master", "3"}, {"board", "-3"}};
-        for (String[] e : list) {
-            int x = s.getBlockX() + Integer.parseInt(e[1]), z = s.getBlockZ() + 2;
-            w.getChunkAt(x >> 4, z >> 4).load();
-            org.bukkit.Location l = new org.bukkit.Location(w, x + 0.5, w.getHighestBlockYAt(x, z) + 1, z + 0.5);
-            l.setYaw(180);
-            Quests.spawnNpc(l, e[0]);
-        }
-        w.getPersistentDataContainer().set(key, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
-        getLogger().info("시작 마을에 직업 스승·의뢰인 NPC를 세웠습니다");
+        getLogger().info("오픈월드 지도 월드 준비 완료: " + w.getName());
+        for (Player p : Bukkit.getOnlinePlayers()) sendToMapWorld(p);
+    }
+
+    /** 오픈월드가 아닌 곳에 있으면 시작 마을로 보냄 */
+    public void sendToMapWorld(Player p) {
+        if (mapWorld == null || p.getWorld().equals(mapWorld)) return;
+        p.teleport(mapWorld.getSpawnLocation().add(0.5, 0, 0.5));
     }
 
     @Override
