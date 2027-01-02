@@ -64,7 +64,26 @@ public final class JobRPG extends JavaPlugin {
         // HUD·재생·신앙심 (0.5초마다)
         getServer().getScheduler().runTaskTimer(this, this::hudTick, 20, 10);
         getServer().getScheduler().runTaskTimer(this, () -> { for (Player p : Bukkit.getOnlinePlayers()) save(p); }, 6000, 6000);
+        // 처음 켤 때 스폰(시작 마을)에 NPC 2명 자동 배치
+        getServer().getScheduler().runTaskLater(this, this::autoPlaceNpcs, 40);
         getLogger().info("JobRPG 오픈월드 켜짐");
+    }
+
+    private void autoPlaceNpcs() {
+        if (getConfig().getBoolean("npc-auto-placed", false) || Bukkit.getWorlds().isEmpty()) return;
+        org.bukkit.World w = Bukkit.getWorlds().get(0);
+        org.bukkit.Location s = w.getSpawnLocation();
+        String[][] list = {{"master", "3"}, {"board", "-3"}};
+        for (String[] e : list) {
+            int x = s.getBlockX() + Integer.parseInt(e[1]), z = s.getBlockZ() + 2;
+            w.getChunkAt(x >> 4, z >> 4).load();
+            org.bukkit.Location l = new org.bukkit.Location(w, x + 0.5, w.getHighestBlockYAt(x, z) + 1, z + 0.5);
+            l.setYaw(180);
+            Quests.spawnNpc(l, e[0]);
+        }
+        getConfig().set("npc-auto-placed", true);
+        saveConfig();
+        getLogger().info("시작 마을에 직업 스승·의뢰인 NPC를 세웠습니다 (스폰 근처)");
     }
 
     @Override
