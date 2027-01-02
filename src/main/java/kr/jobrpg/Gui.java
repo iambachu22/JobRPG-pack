@@ -232,9 +232,13 @@ public class Gui implements InventoryHolder {
         g.put(21, C.item(Material.EXPERIENCE_BOTTLE, "&b&l스탯", List.of("&7남은 포인트: " + (d.points > 0 ? "&6" : "&f") + d.points, "", "&e클릭해서 스탯 올리기")), "stat");
         g.put(22, C.item(Material.ENCHANTED_BOOK, "&d&l스킬", List.of("&7배운 스킬 " + d.skills.size() + " / 6", "&7스킬을 키에 넣기 · 습득 조건 보기")), "skill");
         g.put(23, C.item(Material.FILLED_MAP, "&a&l지역 도감", List.of("&7지역별 레벨·몬스터·보스 정보")), "region");
-        long hc = d.homeCooldown - Fx.now();
-        g.put(24, C.item(Material.RED_BED, "&c&l마을로 귀환", List.of("&73초 동안 가만히 있으면 시작 마을로 이동",
-                hc > 0 ? "&c재사용 대기 " + (hc / 1000 + 1) + "초" : "&a사용 가능", "", "&e클릭해서 귀환")), "home");
+        org.bukkit.Location here = p.getLocation();
+        double dist = Math.sqrt(here.getX() * here.getX() + here.getZ() * here.getZ());
+        g.put(24, C.item(Material.COMPASS, "&b&l위치 · 지도", List.of(
+                "&7좌표 &fX " + here.getBlockX() + " · Y " + here.getBlockY() + " · Z " + here.getBlockZ(),
+                "&7현재 지역: " + (reg == null ? "&8-" : reg.name()),
+                "&7시작 마을(0,0)까지 &f" + (int) dist + "칸 &7(" + dirTo(-here.getX(), -here.getZ()) + "쪽)",
+                "", "&e클릭: 지역 방향 안내")), "where");
         g.put(29, C.item(Material.WRITABLE_BOOK, "&6&l퀘스트", List.of("&7진행 중 " + d.quests.size() + "개", "&7퀘스트는 마을의 직업 스승·의뢰인 NPC에게 받아요")), "journal");
         g.put(30, C.item(Material.OAK_SIGN, "&f&l조작법", List.of("&7스킬 키: Q · F · 웅크리기+Q · 웅크리기+F", "&7메뉴 → 스킬에서 키에 스킬을 넣음", "&7직업 무기를 들고 있어야 발동", "&7기도술사: 웅크리고 가만히 = 신앙심 충전")), "help");
         g.put(31, C.item(Material.ANVIL, "&e&l강화", List.of("&7손에 든 무기·갑옷을 강화석으로 강화", "&7+15까지 · 강화 1단계마다 스탯 +8%")), "enhance");
@@ -375,35 +379,28 @@ public class Gui implements InventoryHolder {
         p.openInventory(g.inv);
     }
 
-    /** 마을 귀환: 3초 동안 가만히 */
-    public static void goHome(Player p) {
-        PlayerData d = JobRPG.get().data(p);
-        long left = d.homeCooldown - Fx.now();
-        if (left > 0) { Fx.bar(p, "&c귀환 재사용 대기 " + (left / 1000 + 1) + "초"); return; }
-        if (d.homing) return;
-        d.homing = true;
-        Location start = p.getLocation();
-        Fx.repeat(5, 13, i -> {
-            if (!d.homing) return;
-            if (!p.isOnline() || p.isDead() || p.getWorld() != start.getWorld() || p.getLocation().distanceSquared(start) > 1.0) {
-                d.homing = false;
-                if (p.isOnline()) Fx.bar(p, "&c움직여서 귀환이 취소됐습니다");
-                return;
-            }
-            int done = Math.min(10, i * 10 / 12);
-            p.sendActionBar(C.t("&b마을로 귀환 중 &3" + "■".repeat(done) + "&8" + "■".repeat(10 - done)));
-            Fx.particle(p.getLocation().add(0, 1, 0), Particle.PORTAL, 20, 0.5, 0.2);
-            if (i >= 12) {
-                d.homing = false;
-                d.homeCooldown = Fx.now() + 120_000;
-                World w = Bukkit.getWorlds().get(0);
-                p.teleport(w.getSpawnLocation().add(0.5, 0, 0.5));
-                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.2f);
-                Fx.bar(p, "&a시작 마을에 도착했습니다");
-            }
-        });
+    /** 방향 이름 (x+ = 동, z+ = 남) */
+    static String dirTo(double dx, double dz) {
+        if (Math.abs(dx) < 1 && Math.abs(dz) < 1) return "여기";
+        double a = Math.toDegrees(Math.atan2(dx, -dz));
+        if (a < 0) a += 360;
+        String[] n = {"북", "북동", "동", "남동", "남", "남서", "서", "북서"};
+        return n[(int) Math.round(a / 45) % 8];
     }
 
+    /** 지역 방향 안내 (시작 마을 기준) */
+    public static void whereGuide(Player p) {
+        org.bukkit.Location l = p.getLocation();
+        p.sendMessage(C.t("&6&m        &r &6&l지도 &6&m        &r &7내 위치 X " + l.getBlockX() + " Z " + l.getBlockZ()));
+        String[][] list = {{"&a초록 평원", "0", "0", "1~10"}, {"&3파도 해안", "-900", "0", "8~20"}, {"&2어둠의 숲", "-100", "-800", "10~22"},
+                {"&6타는 사막", "900", "300", "20~35"}, {"&5독안개 늪", "-380", "900", "30~45"}, {"&b서리 고원", "800", "-700", "40~55"},
+                {"&c화염 지옥", "1150", "1150", "60~80"}, {"&5심연", "1150", "-1250", "75~95"}};
+        for (String[] e : list) {
+            double dx = Double.parseDouble(e[1]) - l.getX(), dz = Double.parseDouble(e[2]) - l.getZ();
+            p.sendMessage(C.t(" " + e[0] + " &7Lv." + e[3] + " &8- &f" + dirTo(dx, dz) + "쪽 " + (int) Math.sqrt(dx * dx + dz * dz) + "칸"));
+        }
+        p.sendMessage(C.t("&8시작 마을은 X 0, Z 0 · 월드 끝은 ±1500 (F3 으로 좌표 확인)"));
+    }
 
     // ------------------------------------------------------------ 강화
     public static void openEnhance(Player p) {
@@ -492,7 +489,7 @@ public class Gui implements InventoryHolder {
                         case "skill" -> openSkills(p);
                         case "region" -> openRegions(p);
                         case "settings" -> openSettings(p);
-                        case "home" -> { p.closeInventory(); goHome(p); }
+                        case "where" -> { p.closeInventory(); whereGuide(p); }
                         case "enhance" -> openEnhance(p);
                         case "help" -> { p.closeInventory(); p.performCommand("스킬"); }
                         case "journal" -> openJournal(p);

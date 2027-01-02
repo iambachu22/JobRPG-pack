@@ -84,7 +84,12 @@ public final class JobRPG extends JavaPlugin {
         return worldMap;
     }
 
-    /** bukkit.yml 의 worlds.world.biome-provider: JobRPG 로 지도 월드를 만듦 */
+    /** bukkit.yml 의 worlds.world.generator: JobRPG 로 지도 월드(이어진 땅)를 만듦 */
+    @Override
+    public org.bukkit.generator.ChunkGenerator getDefaultWorldGenerator(String worldName, String id) {
+        return new MapGenerator(worldMap());
+    }
+
     @Override
     public org.bukkit.generator.BiomeProvider getDefaultBiomeProvider(String worldName, String id) {
         return worldMap();
@@ -96,10 +101,10 @@ public final class JobRPG extends JavaPlugin {
         org.bukkit.World w = Bukkit.getWorlds().get(0);
         NamespacedKey key = new NamespacedKey(this, "setup");
         if (w.getPersistentDataContainer().has(key, org.bukkit.persistence.PersistentDataType.BYTE)) return;
-        boolean mapWorld = w.getBiomeProvider() instanceof WorldMap;
+        boolean mapWorld = w.getGenerator() instanceof MapGenerator;
         if (mapWorld) {
             w.getChunkAt(0, 0).load();
-            w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
+            w.setSpawnLocation(0, ((MapGenerator) w.getGenerator()).height(w.getSeed(), 0, 0) + 1, 0);
             w.getWorldBorder().setCenter(0, 0);
             w.getWorldBorder().setSize(WorldMap.HALF * 2);
             for (org.bukkit.World o : Bukkit.getWorlds()) if (o.getEnvironment() == org.bukkit.World.Environment.NETHER) {
@@ -108,7 +113,7 @@ public final class JobRPG extends JavaPlugin {
             }
             getLogger().info("오픈월드 지도 월드 준비 완료: 시작 마을 (0,0), 월드 크기 " + (WorldMap.HALF * 2) + "칸");
         } else {
-            getLogger().warning("지도 월드가 아닙니다. bukkit.yml 에 biome-provider: JobRPG 를 넣고 world 폴더를 지운 뒤 다시 켜면 지도대로 만들어집니다.");
+            getLogger().warning("지도 월드가 아닙니다. bukkit.yml 에 generator: JobRPG 를 넣고 world 폴더를 지운 뒤 다시 켜면 지도대로 만들어집니다.");
         }
         org.bukkit.Location s = w.getSpawnLocation();
         String[][] list = {{"master", "3"}, {"board", "-3"}};
