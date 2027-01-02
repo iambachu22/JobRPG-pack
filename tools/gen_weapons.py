@@ -3,7 +3,7 @@
 import json, math, os
 from PIL import Image, ImageDraw, ImageFont
 
-TYPES = ["bow", "staff", "spear", "dagger", "axe", "tome"]
+TYPES = ["bow", "staff", "spear", "dagger", "axe", "tome", "sword", "hammer"]
 NAMES = {
     "bow": ["사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라"],
     "staff": ["견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나"],
@@ -11,6 +11,8 @@ NAMES = {
     "dagger": ["녹슨 단검", "흑철 단검", "핏빛 단검", "밤의 송곳니", "진조의 단검 크림슨"],
     "axe": ["나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"],
     "tome": ["낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"],
+    "sword": ["견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버"],
+    "hammer": ["나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"],
 }
 GRADES = ["일반", "고급", "희귀", "영웅", "전설"]
 GRADE_RGB = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60)]
@@ -26,6 +28,7 @@ PAL = [
 SPECIAL = {  # 종류별 포인트 색 (희귀 이상)
     "dagger": (170, 20, 40), "bow": (120, 200, 255), "spear": (120, 220, 255),
     "axe": (210, 160, 60), "staff": (255, 240, 170), "tome": (255, 220, 120),
+    "sword": (140, 220, 255), "hammer": (255, 230, 90),
 }
 
 N = 32
@@ -166,6 +169,25 @@ def draw(kind, g, pulling=False):
         if gem: cv.disc(13, 12, 1, gem)
         if g >= 3:
             cv.line(6, 24, 4, 21, sp, 1); cv.line(24, 6, 21, 4, sp, 1)
+    elif kind == "sword":
+        L = 19 + g
+        cv.line(5, 27, 9, 23, p["grip"], 2)
+        cv.line(11, 21, 11 + L * 0.72, 21 - L * 0.72, p["metal"], 3)
+        cv.line(12, 20, 11 + L * 0.72, 21 - L * 0.72, p["hi"], 1)
+        if g >= 2: cv.line(12, 21, 10 + L * 0.72, 22 - L * 0.72, sp, 1)
+        cv.line(5, 17, 15, 27, p["acc"], 2)
+        if g >= 3: cv.disc(10, 22, 1.3, gem)
+        cv.disc(4, 28, 1.4, gem or p["acc"])
+    elif kind == "hammer":
+        cv.line(5, 28, 19, 14, p["grip"], 2)
+        if g >= 1: cv.line(7, 26, 9, 24, p["acc"], 2)
+        head = [(14, 9), (21, 2), (30, 11), (23, 18)]
+        cv.poly(head, p["metal"])
+        cv.line(21, 2, 30, 11, p["hi"], 1)
+        cv.poly([(17, 11), (21, 7), (25, 11), (21, 15)], shade(p["metal"], 0.8))
+        if gem: cv.disc(21, 11, 1.5, gem)
+        if g == 4:
+            cv.line(25, 18, 27, 22, (255, 255, 160), 1); cv.line(27, 22, 25, 24, (255, 255, 160), 1)
     elif kind == "tome":
         cover = p["acc"] if g > 0 else (120, 70, 50)
         cv.rect(8, 5, 25, 27, cover)
@@ -237,11 +259,11 @@ def preview(sprites, out):
     small = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 13)
     title = ImageFont.truetype("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", 22)
     cw, ch, top, left = 190, 150, 90, 120
-    W, H = left + cw * 5 + 20, top + ch * 6 + 150
+    W, H = left + cw * 5 + 20, top + ch * len(TYPES) + 150
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
-    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 6종류 x 5등급", font=title, fill=(255, 230, 160))
-    labels = {"bow": "활\n저격수", "staff": "지팡이\n성직자", "spear": "창\n창술사", "dagger": "단검\n뱀파이어", "axe": "도끼\n탱커", "tome": "기도서\n기도술사"}
+    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 8종류 x 5등급", font=title, fill=(255, 230, 160))
+    labels = {"bow": "활\n저격수", "staff": "지팡이\n성직자", "spear": "창\n창술사", "dagger": "단검\n뱀파이어", "axe": "도끼\n탱커", "tome": "기도서\n기도술사", "sword": "장검\n검사", "hammer": "망치\n전사"}
     for g in range(5):
         d.text((left + g * cw + cw // 2, top - 20), GRADES[g], font=font, fill=GRADE_RGB[g], anchor="mm")
     for r, kind in enumerate(TYPES):
@@ -253,7 +275,7 @@ def preview(sprites, out):
             big = sprites[f"{kind}_{g}"].resize((96, 96), Image.NEAREST)
             im.paste(big, (x0 + cw // 2 - 48, y0 + 10), big)
             d.text((x0 + cw // 2, y0 + ch - 24), NAMES[kind][g], font=small, fill=GRADE_RGB[g], anchor="mm")
-    y0 = top + 6 * ch + 20
+    y0 = top + len(TYPES) * ch + 20
     d.text((20, y0 + 40), "강화석", font=font, fill=(230, 230, 230))
     for i, (t, nm) in enumerate(((1, "강화석 (+0→+5)"), (2, "상급 강화석 (+5→+10)"), (3, "전설 강화석 (+10→+15)"))):
         x0 = left + i * 260

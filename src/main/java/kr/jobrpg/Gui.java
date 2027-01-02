@@ -79,6 +79,8 @@ public class Gui implements InventoryHolder {
             case "lancer" -> Material.TRIDENT;
             case "vampire" -> Material.REDSTONE;
             case "tank" -> Material.SHIELD;
+            case "swordsman" -> Material.DIAMOND_SWORD;
+            case "warrior" -> Material.NETHERITE_AXE;
             default -> Material.BOOK;
         };
     }
@@ -86,9 +88,9 @@ public class Gui implements InventoryHolder {
     // ------------------------------------------------------------ 직업 선택
     public static void openJob(Player p) {
         Gui g = new Gui(Type.JOB);
-        g.inv = Bukkit.createInventory(g, 27, C.t("&8직업 선택 (신중하게!)"));
-        for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
-        int[] pos = {10, 11, 12, 14, 15, 16};
+        g.inv = Bukkit.createInventory(g, 36, C.t("&8직업 선택 (신중하게!)"));
+        for (int i = 0; i < 36; i++) g.inv.setItem(i, filler());
+        int[] pos = {10, 11, 12, 14, 15, 16, 21, 23};
         List<Jobs.JobDef> roots = Jobs.roots();
         for (int i = 0; i < roots.size() && i < pos.length; i++) {
             Jobs.JobDef j = roots.get(i);

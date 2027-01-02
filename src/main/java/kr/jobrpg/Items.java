@@ -30,7 +30,9 @@ public final class Items {
         SPEAR("lancer", "창", Stat.AD, 4, Stat.HP, 4),
         DAGGER("vampire", "단검", Stat.AP, 3, Stat.AD, 2),
         AXE("tank", "도끼", Stat.AD, 3, Stat.HP, 10),
-        TOME("prayer", "기도서", Stat.REGEN, 0.4, Stat.HP, 5);
+        TOME("prayer", "기도서", Stat.REGEN, 0.4, Stat.HP, 5),
+        SWORD("swordsman", "장검", Stat.AD, 4.5, Stat.SPEED, 2),
+        HAMMER("warrior", "망치", Stat.AD, 5, Stat.HP, 8);
 
         public final String line, label;
         public final Stat main, sub;
@@ -57,6 +59,8 @@ public final class Items {
             {"녹슨 단검", "흑철 단검", "핏빛 단검", "밤의 송곳니", "진조의 단검 크림슨"},
             {"나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"},
             {"낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"},
+            {"견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버"},
+            {"나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"},
     };
     private static final String[] METAL = {"STONE", "IRON", "IRON", "DIAMOND", "NETHERITE"};
 
@@ -89,6 +93,8 @@ public final class Items {
             case SPEAR -> mat(METAL[grade] + "_SPEAR", Material.TRIDENT);
             case DAGGER -> mat(METAL[grade] + "_SWORD", Material.IRON_SWORD);
             case AXE -> mat(METAL[grade] + "_AXE", Material.IRON_AXE);
+            case SWORD -> mat(METAL[grade] + "_SWORD", Material.IRON_SWORD);
+            case HAMMER -> mat("MACE", Material.IRON_AXE);
         };
     }
 

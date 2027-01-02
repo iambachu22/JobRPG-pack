@@ -72,6 +72,18 @@ public class CombatListener implements Listener {
                     crit = ev.isCritical();
                     dmg += ad * (0.2 + 0.8 * charge * charge) * (crit ? 1.5 : 1.0);
                 }
+                // 검신: 근접 피해 1.5배 + 검기 / 룬 나이트: 룬 추가 피해
+                if (d.godUntil > Fx.now()) {
+                    dmg *= 1.5;
+                    org.bukkit.Location end = Fx.lineEnd(attacker, 7);
+                    Fx.beam(attacker.getEyeLocation(), end, org.bukkit.Particle.SWEEP_ATTACK);
+                    double wave = 10 + ad * 0.6;
+                    Fx.later(1, () -> { for (LivingEntity e2 : Fx.line(attacker, 7, 0.5)) if (e2 != target) Fx.damage(attacker, e2, wave, DmgType.PHYSICAL); });
+                }
+                if (d.runeUntil > Fx.now() && target.isValid()) {
+                    double rune = 15 + ad * 0.8;
+                    Fx.later(1, () -> Fx.damage(attacker, target, rune, DmgType.PHYSICAL));
+                }
                 // 수도승: 기도 중 근접 공격에 신성 피해 추가
                 if (d.monkUntil > Fx.now() && target.isValid()) {
                     double holy = 8 + Fx.pw(attacker) * 0.4;
@@ -112,8 +124,23 @@ public class CombatListener implements Listener {
         PlayerData d = pl.data(p);
         long now = Fx.now();
         if (ev.getCause() == EntityDamageEvent.DamageCause.FALL && d.noFallUntil > now) { ev.setCancelled(true); return; }
+        // 검사 반격 자세: 다음 공격을 흘리고 받아침
+        if (d.parryUntil > now && ev instanceof EntityDamageByEntityEvent pe) {
+            Entity src = pe.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Entity s ? s : pe.getDamager();
+            if (src instanceof LivingEntity le && le != p) {
+                ev.setCancelled(true);
+                d.parryUntil = 0;
+                double counter = 20 + pl.stat(p, Stat.AD) * 1.5;
+                Fx.later(1, () -> Fx.damage(p, le, counter, DmgType.PHYSICAL));
+                Fx.sound(p.getLocation(), org.bukkit.Sound.ITEM_SHIELD_BLOCK, 1f, 1.6f);
+                Fx.particle(p.getLocation().add(0, 1, 0), org.bukkit.Particle.SWEEP_ATTACK, 3, 0.4, 0);
+                Fx.bar(p, "&e&l반격!");
+                return;
+            }
+        }
         double mult = 1;
         if ("tank".equals(Jobs.line(d))) mult *= 1 - (0.10 + 0.05 * Jobs.tier(d));
+        if (d.dominateUntil > now) mult *= 0.6;
         if (d.berserkUntil > now) mult *= 1.2;
         if (d.ironWillUntil > now) {
             mult *= 0.3;

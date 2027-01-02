@@ -174,6 +174,12 @@ public class MobManager {
     @SuppressWarnings("deprecation")
     public RegionDef regionAt(Location l) {
         for (Area a : areas) if (a.contains(l)) return regions.get(a.region);
+        // 지도 월드에서는 바이옴 대신 지도 그림 색으로 바로 지역을 정함 (바이옴 이름이 빠져 있어도 안전)
+        if (pl.mapWorld() != null && l.getWorld() != null && l.getWorld().equals(pl.mapWorld()) && pl.worldMap() != null) {
+            String rid = l.getY() < -32 ? "abyss" : pl.worldMap().regionAt(l.getBlockX(), l.getBlockZ());
+            RegionDef rd = regions.get(rid);
+            if (rd != null) return rd;
+        }
         String biome = l.getBlock().getBiome().getKey().getKey();
         String id = biomeToRegion.get(biome);
         if (id == null) id = defaultRegion;
@@ -190,6 +196,13 @@ public class MobManager {
     public boolean isModel(Entity e) { return e.getPersistentDataContainer().has(MODEL_KEY, PersistentDataType.BYTE); }
 
     public int activeCount() { return active.size(); }
+
+    public int countNear(Location l, double r) {
+        int n = 0;
+        for (ActiveMob am : active.values())
+            if (am.entity.getWorld() == l.getWorld() && am.entity.getLocation().distanceSquared(l) < r * r) n++;
+        return n;
+    }
 
     // ============================================================ 스폰
     private static void attr(LivingEntity e, Attribute a, double v) {
@@ -362,27 +375,49 @@ public class MobManager {
         }
     }
 
+    // 진단용: 마지막 스폰 시도 결과
+    public String lastSpawn = "아직 시도 안 함";
+    public int spawnOk = 0, spawnFail = 0;
+    private long lastErrLog = 0;
+
     private void spawnAround() {
+        try { spawnAround0(); }
+        catch (Throwable ex) {
+            spawnFail++;
+            lastSpawn = "오류: " + ex;
+            if (System.currentTimeMillis() - lastErrLog > 60000) {
+                lastErrLog = System.currentTimeMillis();
+                pl.getLogger().log(java.util.logging.Level.WARNING, "몹 스폰 중 오류", ex);
+            }
+        }
+    }
+
+    private void spawnAround0() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getGameMode() == GameMode.SPECTATOR || p.getGameMode() == GameMode.CREATIVE) continue;
+            if (p.getGameMode() == GameMode.SPECTATOR) continue;
             World w = p.getWorld();
-            if (!worldEnabled(w)) continue;
+            if (!worldEnabled(w)) { lastSpawn = "이 월드는 몹 스폰 꺼짐: " + w.getName(); continue; }
+            if (safeZone > 0 && p.getLocation().distanceSquared(w.getSpawnLocation()) < (double) (safeZone - 10) * (safeZone - 10)) {
+                lastSpawn = "마을 안전지대 안 (마을 중심에서 " + safeZone + "칸 밖으로 나가야 함)"; continue;
+            }
             int near = 0;
             for (ActiveMob am : active.values()) {
                 if (am.entity.getWorld() == w && am.entity.getLocation().distanceSquared(p.getLocation()) < 56 * 56) near++;
             }
             if (near >= perPlayer) continue;
             Location loc = findSpot(p, r);
-            if (loc == null) continue;
+            if (loc == null) { lastSpawn = "주변에 몹이 설 자리를 못 찾음"; continue; }
             RegionDef reg = regionAt(loc);
-            if (reg == null || reg.mobs().isEmpty()) continue;
+            if (reg == null || reg.mobs().isEmpty()) { lastSpawn = "이 지역엔 몹이 없음"; continue; }
             MobDef def = null;
             if (reg.boss() != null && r.nextDouble() < bossChance && !bossNearby(reg.boss(), loc, 150)) def = mobs.get(reg.boss());
             if (def == null) def = mobs.get(reg.mobs().get(r.nextInt(reg.mobs().size())));
             if (def == null) continue;
             int lv = reg.min() + r.nextInt(Math.max(1, reg.max() - reg.min() + 1));
             ActiveMob am = spawn(def, loc, def.boss() ? reg.max() : lv, reg.id());
+            if (am == null) { spawnFail++; lastSpawn = def.id() + " 소환 실패 (서버가 막음: 난이도 평화로움인지 확인)"; }
+            else { spawnOk++; lastSpawn = reg.name() + " 에 " + def.display() + " 소환 성공"; }
             if (am != null && def.boss()) {
                 for (Player o : w.getPlayers()) if (o.getLocation().distanceSquared(loc) < 120 * 120)
                     o.sendMessage(C.t("&4&l[보스] &r" + def.display() + " &7이(가) " + reg.name() + " &7에 나타났습니다!"));

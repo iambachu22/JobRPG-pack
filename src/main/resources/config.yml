@@ -1,3 +1,8 @@
 # JobRPG 기본 설정
 # 플레이어끼리 공격 가능 여부 (스킬 포함)
 pvp: false
+
+# 리소스팩: 플러그인이 접속할 때 직접 보내 줌 (server.properties 의 resource-pack 은 비워 두세요)
+resource-pack:
+  url: "https://github.com/iambachu22/JobRPG-pack/raw/main/packs/59996fdb9dc23f2458cb7fe69cf31781baf64137.zip"
+  sha1: "59996fdb9dc23f2458cb7fe69cf31781baf64137"

@@ -122,6 +122,9 @@ public class Commands implements TabExecutor {
                 pl.mobs().spawn(def, p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(3)), lv, reg == null ? null : reg.id());
                 s.sendMessage(C.t("&a" + def.display() + " &aLv." + lv + " 소환"));
             }
+            case "진단" -> {
+                if (s instanceof Player p) Diag.report(pl, p);
+            }
             case "지역" -> {
                 if (!(s instanceof Player p)) return true;
                 MobManager.RegionDef reg = pl.mobs().regionAt(p.getLocation());
@@ -131,7 +134,7 @@ public class Commands implements TabExecutor {
                 s.sendMessage(C.t("&7살아있는 커스텀 몹: " + pl.mobs().activeCount()));
             }
             case "장비" -> {
-                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|armor|stone> [등급0~4 / 강화석1~3] [레벨]")); return true; }
+                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|sword|hammer|armor|stone> [등급0~4 / 강화석1~3] [레벨]")); return true; }
                 int g = a.length > 2 ? parse(a[2], 0) : 0;
                 int lv = a.length > 3 ? parse(a[3], 1) : pl.data(p).level;
                 org.bukkit.inventory.ItemStack it;
@@ -176,9 +179,9 @@ public class Commands implements TabExecutor {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
         if (!cmd.getName().equals("rpg")) return out;
-        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "정리", "리로드"));
+        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "정리", "리로드"));
         else if (a.length == 2 && a[0].equals("npc")) out.addAll(List.of("스승", "의뢰인", "삭제"));
-        else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "armor", "stone"));
+        else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "sword", "hammer", "armor", "stone"));
         else if (a.length == 2 && a[0].equals("소환")) out.addAll(pl.mobs().mobs.keySet());
         else if (a.length == 2) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         String last = a.length == 0 ? "" : a[a.length - 1];

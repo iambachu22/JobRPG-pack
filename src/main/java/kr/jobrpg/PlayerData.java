@@ -27,7 +27,7 @@ public class PlayerData {
 
     // ---- 저장하지 않는 전투 상태
     public final Map<String, Long> cooldowns = new HashMap<>();
-    public long noFallUntil, ironWillUntil, berserkUntil, monkUntil, thirstUntil, powerUntil, undyingUntil, moonUntil;
+    public long noFallUntil, ironWillUntil, berserkUntil, monkUntil, thirstUntil, powerUntil, undyingUntil, moonUntil, parryUntil, godUntil, runeUntil, dominateUntil;
     public boolean channeling;
     public long lastMeleeTick;
     public long invDropTick = -1;

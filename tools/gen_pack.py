@@ -7,7 +7,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = os.path.join(ROOT, "pack", "JobRPG-pack")
-RES = os.path.join(ROOT, "src", "main", "resources")
+RES = os.path.join(ROOT, "plugin", "src", "main", "resources")
 
 def hx(s):
     s = s.lstrip("#"); return tuple(int(s[i:i+2], 16) for i in (0, 2, 4))
@@ -314,13 +314,13 @@ def build_model(mid, d):
               "faces": {fc: {"uv": uv, "texture": "#t"} for fc in ("north", "south", "east", "west", "up", "down")}}
         if rot: el["rotation"] = {"angle": rot["angle"], "axis": rot["axis"], "origin": [round(x, 3) for x in rot["origin"]]}
         elements.append(el)
-    model = {"textures": {"t": f"jobrpg:mob/{mid}", "particle": f"jobrpg:mob/{mid}"}, "elements": elements}
+    model = {"textures": {"t": f"jobrpg:item/mob/{mid}", "particle": f"jobrpg:item/mob/{mid}"}, "elements": elements}
     return model, atlas
 
 def main():
     if os.path.exists(PACK): shutil.rmtree(PACK)
     A = os.path.join(PACK, "assets", "jobrpg")
-    for sub in ("items/mob", "models/mob", "textures/mob", "models/misc"):
+    for sub in ("items/mob", "models/mob", "textures/item/mob", "models/misc"):
         os.makedirs(os.path.join(A, sub), exist_ok=True)
     json.dump({"pack": {"min_format": 97, "max_format": 105,
                         "description": "§6JobRPG §7오픈월드 몬스터 팩 (26.3)"}}, open(os.path.join(PACK, "pack.mcmeta"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
@@ -330,7 +330,7 @@ def main():
     for mid, d in MOBS.items():
         model, atlas = build_model(mid, d)
         json.dump(model, open(os.path.join(A, f"models/mob/{mid}.json"), "w"), separators=(",", ":"))
-        atlas.save(os.path.join(A, f"textures/mob/{mid}.png"))
+        atlas.save(os.path.join(A, f"textures/item/mob/{mid}.png"))
         json.dump({"model": {"type": "minecraft:model", "model": f"jobrpg:mob/{mid}"}}, open(os.path.join(A, f"items/mob/{mid}.json"), "w"))
     # 직업 무기·강화석 아이콘
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

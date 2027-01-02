@@ -137,6 +137,40 @@ public final class Jobs {
                 "간절한 기도 끝에 기적이 내린다");
     }
 
+    static {
+        // ================= 검사 (물리, 한손 장검 · 빠른 연속 공격) =================
+        add("swordsman", "검사", "swordsman", 1, null, DmgType.PHYSICAL, Material.IRON_SWORD, 0, 6, 6, 8, 0.2,
+                "한손 장검으로 빠르게 베고 받아친다. 반격 자세로 적의 공격을 흘려 낸다");
+        add("swordsman_saint", "검성", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 12, 8, 12, 0.2,
+                "검 하나로 모든 것을 베는 정통 검술");
+        add("swordsman_god", "검신", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 20, 10, 18, 0.3,
+                "검의 경지에 오른 자. 베기마다 검기가 날아간다");
+        add("swordsman_iai", "발도술사", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 24, 6, 15, 0.3,
+                "칼집에서 뽑는 한순간에 모든 것을 끝낸다");
+        add("swordsman_magic", "마검사", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 10, 6, 16, 0.3,
+                "검에 기운을 실어 날린다");
+        add("swordsman_dark", "어둠의 마검사", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 18, 6, 22, 0.3,
+                "어둠을 두른 검, 베면 생명을 빼앗는다");
+        add("swordsman_rune", "룬 나이트", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 16, 6, 35, 0.5,
+                "검에 룬을 새겨 공격과 방어를 함께 올린다");
+
+        // ================= 전사 (물리, 양손 망치 · 강인함과 광역) =================
+        add("warrior", "전사", "warrior", 1, null, DmgType.PHYSICAL, Material.IRON_AXE, 0, 6, 0, 20, 0.4,
+                "거대한 망치로 땅을 내려찍고 함성으로 동료를 북돋는다");
+        add("warrior_gladiator", "투사", "warrior", 2, "warrior", DmgType.PHYSICAL, null, 0, 11, 2, 30, 0.5,
+                "투기장에서 살아남은 싸움꾼");
+        add("warrior_champion", "챔피언", "warrior", 3, "warrior_gladiator", DmgType.PHYSICAL, null, 0, 18, 2, 45, 0.6,
+                "한 명을 지목해 끝까지 쓰러뜨린다");
+        add("warrior_warlord", "전쟁군주", "warrior", 3, "warrior_gladiator", DmgType.PHYSICAL, null, 0, 14, 4, 50, 0.8,
+                "군대를 이끄는 자. 동료 모두가 강해진다");
+        add("warrior_barbarian", "바바리안", "warrior", 2, "warrior", DmgType.PHYSICAL, null, 0, 13, 4, 25, 0.4,
+                "분노로 싸우는 야만 전사");
+        add("warrior_king", "야만왕", "warrior", 3, "warrior_barbarian", DmgType.PHYSICAL, null, 0, 22, 4, 35, 0.5,
+                "모든 것을 쓸어버리는 학살자");
+        add("warrior_thunder", "천둥전사", "warrior", 3, "warrior_barbarian", DmgType.PHYSICAL, null, 0, 20, 6, 35, 0.5,
+                "망치에 천둥을 담아 던진다");
+    }
+
     public static JobDef get(String id) {
         return id == null ? null : ALL.get(id);
     }
