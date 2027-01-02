@@ -48,56 +48,234 @@ def pattern(base, dark, hi, acc, gem):
     return f
 
 
+K = 2   # 해상도 배수 (128x64)
+
+FACES = {  # 64x32 기준 상자 면 (x0, y0, x1, y1)
+    "head": {"top": (8, 0, 16, 8), "bottom": (16, 0, 24, 8), "right": (0, 8, 8, 16), "front": (8, 8, 16, 16), "left": (16, 8, 24, 16), "back": (24, 8, 32, 16)},
+    "body": {"top": (20, 16, 28, 20), "bottom": (28, 16, 36, 20), "right": (16, 20, 20, 32), "front": (20, 20, 28, 32), "left": (28, 20, 32, 32), "back": (32, 20, 40, 32)},
+    "arm": {"top": (44, 16, 48, 20), "bottom": (48, 16, 52, 20), "right": (40, 20, 44, 32), "front": (44, 20, 48, 32), "left": (48, 20, 52, 32), "back": (52, 20, 56, 32)},
+    "leg": {"top": (4, 16, 8, 20), "bottom": (8, 16, 12, 20), "right": (0, 20, 4, 32), "front": (4, 20, 8, 32), "left": (8, 20, 12, 32), "back": (12, 20, 16, 32)},
+}
+
+
+def lerp(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+class Painter:
+    def __init__(self):
+        self.im = Image.new("RGBA", (64 * K, 32 * K), (0, 0, 0, 0))
+        self.p = self.im.load()
+
+    def px(self, x, y, c):
+        if 0 <= x < 64 * K and 0 <= y < 32 * K:
+            self.p[x, y] = tuple(c[:3]) + (255,)
+
+    def clear(self, x, y):
+        self.p[x, y] = (0, 0, 0, 0)
+
+    def plate(self, box, base, dark, hi, y_from=0, y_to=None, grad=True):
+        x0, y0, x1, y1 = [v * K for v in box]
+        yy0 = y0 + y_from * K
+        yy1 = y1 if y_to is None else y0 + y_to * K
+        h = max(1, yy1 - yy0)
+        for y in range(yy0, yy1):
+            t = (y - yy0) / h
+            c = lerp(hi, dark, t * 0.8) if grad else base
+            c = lerp(c, base, 0.5)
+            for x in range(x0, x1):
+                self.px(x, y, c)
+        for x in range(x0, x1):
+            self.px(x, yy0, hi); self.px(x, yy1 - 1, lerp(dark, (0, 0, 0), 0.3))
+        for y in range(yy0, yy1):
+            self.px(x0, y, lerp(hi, base, 0.3)); self.px(x1 - 1, y, dark)
+        return x0, yy0, x1, yy1
+
+    def hline(self, box, yrow, c, thick=1):
+        x0, y0, x1, y1 = [v * K for v in box]
+        for k in range(thick):
+            for x in range(x0, x1):
+                self.px(x, y0 + yrow + k, c)
+
+    def vline(self, box, xcol, c, y_from=0, y_to=None):
+        x0, y0, x1, y1 = [v * K for v in box]
+        for y in range(y0 + y_from, y1 if y_to is None else y0 + y_to):
+            self.px(x0 + xcol, y, c)
+
+    def rivets(self, box, c, rows):
+        x0, y0, x1, y1 = [v * K for v in box]
+        for yy in rows:
+            self.px(x0 + 1, y0 + yy, c); self.px(x1 - 2, y0 + yy, c)
+
+    def pattern(self, box, fn, y_from=0, y_to=None):
+        x0, y0, x1, y1 = [v * K for v in box]
+        for y in range(y0 + y_from * K, y1 if y_to is None else y0 + y_to * K):
+            for x in range(x0, x1):
+                c = fn(x - x0, y - y0, x1 - x0, y1 - y0)
+                if c: self.px(x, y, c)
+
+
 def equip_layers(g):
-    base, dark, hi, acc, gem = SETS[g][1:]
-    pat = pattern(base, dark, hi, acc, gem)
-    l1 = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-    p = l1.load()
-    # 투구 (머리 8x8x8, 약간 크게 그려짐)
-    for box in [(8, 0, 16, 8), (16, 0, 24, 8), (0, 8, 8, 16), (8, 8, 16, 16), (16, 8, 24, 16), (24, 8, 32, 16)]:
-        fill(p, box, base, pat, g)
-    # 얼굴 구멍(눈 틈)
-    for x in range(10, 14 + (0 if g >= 2 else 0)):
-        p[x, 11] = (0, 0, 0, 0)
-    if g < 2:
-        for y in range(11, 16):
-            for x in range(10, 14):
-                p[x, y] = (0, 0, 0, 0)
-    if gem:
-        p[11, 9] = gem + (255,); p[12, 9] = gem + (255,)
-    # 투구 장식 (영웅: 뿔 느낌, 전설: 왕관 테)
-    if g >= 3:
-        for x in range(8, 16):
-            p[x, 8] = acc + (255,)
-    # 흉갑 몸통 + 팔
-    for box in [(20, 16, 28, 20), (28, 16, 36, 20), (16, 20, 20, 32), (20, 20, 28, 32), (28, 20, 32, 32), (32, 20, 40, 32)]:
-        fill(p, box, base, pat, g)
-    for box in [(44, 16, 48, 20), (48, 16, 52, 20), (40, 20, 44, 32), (44, 20, 48, 32), (48, 20, 52, 32), (52, 20, 56, 32)]:
-        fill(p, box, base, pat, g)
-    # 가슴 문양
+    name, base, dark, hi, acc, gem = SETS[g]
+    gem = gem or acc
+    L1, L2 = Painter(), Painter()
+
+    def surface(pt, box, y_from=0, y_to=None):
+        x0, y0, x1, y1 = pt.plate(box, base, dark, hi, y_from, y_to)
+        if g == 0:   # 가죽: 바느질 + 얼룩
+            pt.pattern(box, lambda x, y, w, h: acc if (x == 2 or x == w - 3) and y % 4 == 1 and 1 < y < h - 2 else (lerp(base, dark, 0.25) if (x * 7 + y * 5) % 41 == 0 else None), y_from, y_to)
+        elif g == 1:  # 사슬: 고리
+            pt.pattern(box, lambda x, y, w, h: (lerp(dark, base, 0.3) if (x + (y // 2) % 2) % 2 == 0 and y % 2 == 0 else None) if 0 < x < w - 1 and 0 < y < h - 1 else None, y_from, y_to)
+        elif g == 2:  # 판금: 가운데 능선 하이라이트
+            pt.pattern(box, lambda x, y, w, h: lerp(hi, (255, 255, 255), 0.3) if x == w // 2 - 1 and 0 < y < h - 1 else None, y_from, y_to)
+        elif g == 3:  # 황혼: 빛나는 룬 줄
+            pt.pattern(box, lambda x, y, w, h: acc if ((x + y) % 9 == 0 and 1 < y < h - 2 and 1 < x < w - 2) else None, y_from, y_to)
+        else:         # 용린: 비늘
+            def sc(x, y, w, h):
+                r = y % 4; ox = (y // 4) % 2 * 2
+                if r == 3 and (x + ox) % 4 in (0, 3): return lerp(dark, (0, 0, 0), 0.2)
+                if r == 0 and (x + ox) % 4 in (1, 2): return hi
+                return None
+            pt.pattern(box, sc, y_from, y_to)
+
+    # ---------------- 투구
+    for fname, box in FACES["head"].items():
+        surface(L1, box)
+    hf = FACES["head"]["front"]
+    fx, fy = hf[0] * K, hf[1] * K
+    if g == 0:        # 가죽 두건: 얼굴 열림
+        for y in range(fy + 5, fy + 16):
+            for x in range(fx + 3, fx + 13):
+                L1.clear(x, y)
+    elif g == 1:      # 코 가리개 투구
+        for y in range(fy + 6, fy + 16):
+            for x in range(fx + 3, fx + 13):
+                if not (7 <= x - fx <= 8): L1.clear(x, y)
+        L1.vline(hf, 7, hi, 4, 14); L1.vline(hf, 8, dark, 4, 14)
+    elif g == 2:      # T자 얼굴 가리개
+        for x in range(fx + 2, fx + 14): L1.px(x, fy + 7, (10, 10, 16)); L1.px(x, fy + 8, (10, 10, 16))
+        for y in range(fy + 7, fy + 14): L1.px(fx + 7, y, (10, 10, 16)); L1.px(fx + 8, y, (10, 10, 16))
+        for y in range(fy, fy + 6): L1.px(fx + 7, y, acc); L1.px(fx + 8, y, acc)
+        L1.hline(hf, 15, acc)
+        for b in FACES["head"].values(): L1.hline(b, 0, acc)
+    elif g == 3:      # 빛나는 눈
+        for x in range(fx + 2, fx + 14): L1.px(x, fy + 7, (10, 6, 16)); L1.px(x, fy + 8, (10, 6, 16))
+        for x in (fx + 4, fx + 5, fx + 10, fx + 11): L1.px(x, fy + 7, gem); L1.px(x, fy + 8, lerp(gem, (255, 255, 255), 0.4))
+        for k in range(4):   # 가시 모양 이마
+            L1.px(fx + 7, fy + k, acc); L1.px(fx + 8, fy + k, acc)
+        for b in FACES["head"].values(): L1.hline(b, 0, lerp(acc, dark, 0.3))
+    else:             # 용의 왕관 투구
+        for x in range(fx + 2, fx + 14): L1.px(x, fy + 8, (30, 10, 10)); L1.px(x, fy + 9, (30, 10, 10))
+        for x in range(fx + 1, fx + 15):
+            if (x - fx) % 3 == 0:
+                for k in range(3): L1.px(x, fy + k, acc)
+        L1.px(fx + 7, fy + 4, gem); L1.px(fx + 8, fy + 4, gem); L1.px(fx + 7, fy + 5, gem); L1.px(fx + 8, fy + 5, gem)
+        for b in FACES["head"].values(): L1.hline(b, 2, acc)
+
+    # ---------------- 흉갑 (몸통 + 팔)
+    for fname, box in FACES["body"].items():
+        surface(L1, box)
+    for fname, box in FACES["arm"].items():
+        surface(L1, box)
+    bf = FACES["body"]["front"]
+    bx, by = bf[0] * K, bf[1] * K
+    if g == 0:   # 가죽 끈 (대각선)
+        for i in range(16):
+            L1.px(bx + i, by + i + 2, dark); L1.px(bx + i, by + i + 3, lerp(dark, base, 0.4))
+        L1.hline(bf, 20, dark, 2); L1.px(bx + 7, by + 20, acc); L1.px(bx + 8, by + 20, acc)
+    elif g == 1:  # 가슴 판 + 허리띠
+        for y in range(by + 2, by + 14):
+            for x in range(bx + 3, bx + 13): L1.px(x, y, lerp(base, hi, 0.2 if y < by + 8 else 0))
+        L1.hline(bf, 2, hi); L1.hline(bf, 20, acc, 2)
+        L1.rivets(bf, hi, [4, 12])
+    elif g == 2:  # 금 십자 문장
+        for y in range(by + 4, by + 18): L1.px(bx + 7, y, acc); L1.px(bx + 8, y, acc)
+        for x in range(bx + 3, bx + 13): L1.px(x, by + 8, acc); L1.px(x, by + 9, acc)
+        L1.px(bx + 7, by + 8, gem); L1.px(bx + 8, by + 9, gem)
+        L1.hline(bf, 0, acc); L1.hline(bf, 21, acc, 2)
+        L1.rivets(bf, acc, [2, 14])
+    elif g == 3:  # 빛나는 문양 + 갈비뼈 판
+        for k in range(3):
+            L1.hline(bf, 12 + k * 3, lerp(dark, (0, 0, 0), 0.3))
+        for (x, y) in [(7, 3), (8, 3), (6, 4), (9, 4), (7, 5), (8, 5), (7, 6), (8, 6), (7, 7), (8, 7)]:
+            L1.px(bx + x, by + y, gem)
+        L1.hline(bf, 21, acc, 2)
+    else:         # 용 심장 보석 + 금테
+        for y in range(by + 3, by + 11):
+            w = 5 - abs(y - by - 7)
+            for x in range(bx + 8 - w, bx + 8 + w): L1.px(x, y, acc)
+        for (x, y) in [(7, 6), (8, 6), (7, 7), (8, 7)]: L1.px(bx + x, by + y, gem)
+        L1.hline(bf, 0, acc); L1.hline(bf, 21, acc, 2)
+    # 어깨 갑옷 (팔 윗부분)
+    for fname in ("right", "front", "left", "back"):
+        ab = FACES["arm"][fname]
+        if g >= 1:
+            L1.plate(ab, lerp(base, hi, 0.2), dark, hi, 0, 4)
+            L1.hline(ab, 7, acc if g >= 2 else dark)
+        if g == 3:
+            ax, ay = ab[0] * K, ab[1] * K
+            L1.px(ax + 3, ay, acc); L1.px(ax + 4, ay, acc); L1.px(ax + 3, ay + 1, acc)
+        if g >= 2:
+            L1.hline(ab, 22, acc)   # 팔찌
+    L1.plate(FACES["arm"]["top"], lerp(base, hi, 0.3), dark, hi)
+
+    # ---------------- 장화 (레이어1 다리 아래)
+    for fname in ("right", "front", "left", "back"):
+        lb = FACES["leg"][fname]
+        L1.plate(lb, lerp(base, dark, 0.3), dark, hi, 8, 12)
+        L1.hline(lb, 16, acc if g >= 2 else hi)
+    L1.plate(FACES["leg"]["bottom"], dark, dark, base)
+    lf = FACES["leg"]["front"]
     if g >= 2:
-        for y in range(22, 30):
-            p[23, y] = acc + (255,); p[24, y] = acc + (255,)
-        for x in range(21, 27):
-            p[x, 24] = acc + (255,)
-        if gem: p[23, 24] = gem + (255,); p[24, 24] = gem + (255,)
-    else:
-        for x in range(20, 28):
-            p[x, 30] = dark + (255,)
-    # 장화 (다리 아래쪽 4칸)
-    for box in [(8, 16, 12, 20), (0, 28, 4, 32), (4, 28, 8, 32), (8, 28, 12, 32), (12, 28, 16, 32)]:
-        fill(p, box, dark if g != 4 else base, pat, g)
-    # 레이어 2: 각반 (몸통 아래 + 다리)
-    l2 = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-    q = l2.load()
-    for box in [(20, 16, 28, 20), (28, 16, 36, 20), (16, 26, 20, 32), (20, 26, 28, 32), (28, 26, 32, 32), (32, 26, 40, 32)]:
-        fill(q, box, dark, pat, g)
-    for box in [(4, 16, 8, 20), (8, 16, 12, 20), (0, 20, 4, 30), (4, 20, 8, 30), (8, 20, 12, 30), (12, 20, 16, 30)]:
-        fill(q, box, base, pat, g)
+        L1.px(lf[0] * K + 3, lf[1] * K + 20, gem); L1.px(lf[0] * K + 4, lf[1] * K + 20, gem)
+
+    # ---------------- 각반 (레이어2)
+    for fname, box in FACES["leg"].items():
+        surface(L2, box, 0, 10 if fname not in ("top", "bottom") else None)
+    for fname in ("top", "bottom", "right", "front", "left", "back"):
+        box = FACES["body"][fname]
+        if fname in ("top", "bottom"):
+            surface(L2, box)
+        else:
+            surface(L2, box, 6, 12)
+            L2.hline(box, 12, acc if g >= 1 else dark, 2)   # 허리띠
+    # 무릎 보호대
+    if g >= 1:
+        kx, ky = lf[0] * K, lf[1] * K
+        for y in range(ky + 8, ky + 12):
+            for x in range(kx + 1, kx + 7): L2.px(x, y, lerp(hi, base, 0.3))
+        L2.px(kx + 3, ky + 9, acc if g >= 2 else dark); L2.px(kx + 4, ky + 9, acc if g >= 2 else dark)
+    bbx, bby = FACES["body"]["front"][0] * K, FACES["body"]["front"][1] * K
     if g >= 2:
-        for y in range(21, 29):
-            q[5, y] = acc + (255,)
-    return l1, l2
+        L2.px(bbx + 7, bby + 12, gem); L2.px(bbx + 8, bby + 12, gem)
+    if g == 3 or g == 4:   # 허리 천 (앞)
+        for y in range(bby + 14, bby + 24):
+            for x in range(bbx + 5, bbx + 11): L2.px(x, y, lerp(acc, (0, 0, 0), 0.35))
+    return L1.im, L2.im
+
+
+def worn_preview(g):
+    """앞모습 미리보기 (머리·몸·팔·다리 앞면)"""
+    l1, l2 = equip_layers(g)
+    def crop(im, box): return im.crop(tuple(v * K for v in box))
+    skin = Image.new("RGBA", (16 * K, 32 * K), (0, 0, 0, 0))
+    # 사람 실루엣 (살색)
+    d = ImageDraw.Draw(skin)
+    d.rectangle([4 * K, 0, 12 * K - 1, 8 * K - 1], fill=(220, 180, 140, 255))
+    d.rectangle([4 * K, 8 * K, 12 * K - 1, 20 * K - 1], fill=(60, 90, 160, 255))
+    d.rectangle([0, 8 * K, 4 * K - 1, 20 * K - 1], fill=(220, 180, 140, 255)); d.rectangle([12 * K, 8 * K, 16 * K - 1, 20 * K - 1], fill=(220, 180, 140, 255))
+    d.rectangle([4 * K, 20 * K, 12 * K - 1, 32 * K - 1], fill=(50, 50, 90, 255))
+    out = skin.copy()
+    out.alpha_composite(crop(l2, FACES["body"]["front"]), (4 * K, 8 * K))
+    out.alpha_composite(crop(l2, FACES["leg"]["front"]), (4 * K, 20 * K))
+    out.alpha_composite(crop(l2, FACES["leg"]["front"]).transpose(Image.FLIP_LEFT_RIGHT), (8 * K, 20 * K))
+    out.alpha_composite(crop(l1, FACES["head"]["front"]), (4 * K, 0))
+    out.alpha_composite(crop(l1, FACES["body"]["front"]), (4 * K, 8 * K))
+    out.alpha_composite(crop(l1, FACES["arm"]["front"]), (0, 8 * K))
+    out.alpha_composite(crop(l1, FACES["arm"]["front"]).transpose(Image.FLIP_LEFT_RIGHT), (12 * K, 8 * K))
+    bt = crop(l1, FACES["leg"]["front"])
+    out.alpha_composite(bt, (4 * K, 20 * K)); out.alpha_composite(bt.transpose(Image.FLIP_LEFT_RIGHT), (8 * K, 20 * K))
+    return out
 
 
 def icon(g, slot):
@@ -182,13 +360,15 @@ def preview(icons, out):
     font = ImageFont.truetype(F, 15); title = ImageFont.truetype(F, 22)
     names = ["투구", "흉갑", "각반", "장화"]
     rgb = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60)]
-    W, H = 760, 90 + 5 * 130
+    W, H = 900, 90 + 5 * 130
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
-    d.text((20, 18), "JobRPG 갑옷 세트 (몬스터 드롭 · 모든 직업 착용)", font=title, fill=(255, 230, 160))
+    d.text((20, 18), "JobRPG 갑옷 세트 (몬스터 드롭 · 모든 직업 착용) · 오른쪽 = 입은 모습", font=title, fill=(255, 230, 160))
     for g in range(5):
         y0 = 70 + g * 130
         d.text((20, y0 + 50), SETS[g][0] + " 세트", font=font, fill=rgb[g])
+        wp = worn_preview(g).resize((16 * 4, 32 * 4), Image.NEAREST)
+        im.paste(wp, (760, y0 - 4), wp)
         for i, s in enumerate(SLOTS):
             x0 = 170 + i * 145
             d.rounded_rectangle((x0, y0, x0 + 130, y0 + 120), 10, fill=(44, 42, 52), outline=rgb[g], width=2)

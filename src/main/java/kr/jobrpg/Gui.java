@@ -196,7 +196,11 @@ public class Gui implements InventoryHolder {
 
     private static ItemStack back() { return C.item(Material.ARROW, "&f← 메인 메뉴로", List.of()); }
 
-    public static void openMain(Player p) {
+    /** 그림 메뉴 (리소스팩) */
+    public static void openMain(Player p) { Menu.open(p, 0); }
+
+    /** 예전 글자 메뉴 */
+    public static void openClassicMain(Player p) {
         JobRPG pl = JobRPG.get();
         PlayerData d = pl.data(p);
         Jobs.JobDef j = Jobs.get(d.job);

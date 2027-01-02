@@ -23,6 +23,8 @@ public class WorldMap extends BiomeProvider {
     private final Map<Integer, String> regionByColor = new HashMap<>();
     private final Map<String, Biome[]> biomes = new HashMap<>();
 
+    public BufferedImage image() { return img; }
+
     public WorldMap(InputStream png) throws Exception {
         img = ImageIO.read(png);
         reg(159, 203, 107, "plains", Biome.PLAINS, Biome.PLAINS, Biome.FOREST, Biome.FLOWER_FOREST, Biome.BIRCH_FOREST, Biome.MEADOW);

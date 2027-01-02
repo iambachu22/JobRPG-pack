@@ -58,6 +58,7 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Village.Listen(), this);
         getServer().getPluginManager().registerEvents(new Trainers.Listen(), this);
         getServer().getPluginManager().registerEvents(new Nav.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Menu.Listen(), this);
         Wander.start(this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
 
@@ -158,6 +159,7 @@ public final class JobRPG extends JavaPlugin {
                 fw.getPersistentDataContainer().set(key3, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
             }, 60L);
         }
+        try { WorldMaps.init(this); } catch (Exception ex) { getLogger().warning("지도 아이템 준비 실패: " + ex); }
         getLogger().info("오픈월드 지도 월드 준비 완료: " + w.getName());
         for (Player p : Bukkit.getOnlinePlayers()) sendToMapWorld(p);
     }
