@@ -183,6 +183,9 @@ public class Gui implements InventoryHolder {
             g.slots.put(slot, s.name());
             slot++;
         }
+        int rc = Village.statResetCost(d);
+        g.put(18, C.item(Material.HEART_OF_THE_SEA, "&d&l스탯 초기화", List.of("&7투자한 포인트를 전부 돌려받아요",
+                "&7비용: " + (rc == 0 ? "&a무료 (첫 번째)" : "&6" + rc + "G"), "", "&e클릭 두 번: 초기화", "&8/스탯 초기화 로도 할 수 있어요")), "reset");
         if (j != null && "prayer".equals(j.line())) {
             g.inv.setItem(26, C.item(Material.BELL, "&e기도 위력: " + C.num(Fx.pw(p)), List.of("&7= 10 + 레벨x1.5 + 체력재생x4", "&7주문력·물리피해와 관계없음")));
         }
@@ -589,6 +592,18 @@ public class Gui implements InventoryHolder {
                 }
                 case STAT -> {
                     if (key.equals("back")) { openMain(p); return; }
+                    if (key.equals("reset")) {
+                        if (System.currentTimeMillis() - d.resetAskAt > 4000) {
+                            d.resetAskAt = System.currentTimeMillis();
+                            Fx.bar(p, "&e한 번 더 클릭하면 스탯이 초기화돼요");
+                            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 1f);
+                            return;
+                        }
+                        d.resetAskAt = 0;
+                        Village.statReset(p);
+                        fillStat(p, g);
+                        return;
+                    }
                     Stat s = Stat.valueOf(key);
                     int want = e.isShiftClick() ? 10 : 1;
                     if (s == Stat.SPEED) {

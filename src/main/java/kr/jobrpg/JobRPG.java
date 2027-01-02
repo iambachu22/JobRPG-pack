@@ -262,6 +262,7 @@ public final class JobRPG extends JavaPlugin {
             d.kills = y.getInt("rec.kills"); d.bossKills = y.getInt("rec.boss"); d.dungeonClears = y.getInt("rec.dungeon");
             d.maxEnh = y.getInt("rec.enh"); d.marketSales = y.getInt("rec.market");
             d.titles.addAll(y.getStringList("titles")); d.title = y.getString("title");
+            d.freeResetUsed = y.getBoolean("free-reset-used");
             d.mainStep = y.getInt("main.step");
             d.mainProg = y.getInt("main.prog");
             d.jobQuest = y.getString("job-quest.line");
@@ -305,6 +306,7 @@ public final class JobRPG extends JavaPlugin {
         y.set("rec.kills", d.kills); y.set("rec.boss", d.bossKills); y.set("rec.dungeon", d.dungeonClears);
         y.set("rec.enh", d.maxEnh); y.set("rec.market", d.marketSales);
         y.set("titles", new ArrayList<>(d.titles)); y.set("title", d.title);
+        y.set("free-reset-used", d.freeResetUsed);
         y.set("main.step", d.mainStep);
         y.set("main.prog", d.mainProg);
         y.set("job-quest.line", d.jobQuest);

@@ -468,6 +468,26 @@ public class Village implements InventoryHolder {
         p.openInventory(v.inv);
     }
 
+    public static int statResetCost(PlayerData d) { return d.freeResetUsed ? Math.max(500, d.level * 200) : 0; }
+
+    /** 스탯 초기화: 투자한 포인트를 전부 돌려받음 (첫 번째는 무료) */
+    public static boolean statReset(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        int sum = 0;
+        for (int v : d.alloc) sum += v;
+        if (sum <= 0) { Fx.bar(p, "&7투자한 스탯 포인트가 없어요"); return false; }
+        int cost = statResetCost(d);
+        if (d.gold < cost) { Fx.bar(p, "&c골드가 부족해요 (" + cost + "G)"); return false; }
+        java.util.Arrays.fill(d.alloc, 0);
+        d.gold -= cost;
+        d.points += sum;
+        d.freeResetUsed = true;
+        JobRPG.get().apply(p);
+        p.sendMessage(C.t("&d[스탯 초기화] &f스탯 포인트 " + sum + "개를 돌려받았어요" + (cost > 0 ? " &7(-" + cost + "G)" : " &a(첫 번째는 무료)")));
+        p.playSound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.8f, 1.5f);
+        return true;
+    }
+
     private static void buyBuff(Player p, String id) {
         PlayerData d = JobRPG.get().data(p);
         Buff b = null;
@@ -624,14 +644,7 @@ public class Village implements InventoryHolder {
             if (a.startsWith("box:")) { openBox(p, Integer.parseInt(a.substring(4))); openGamble(p); return; }
             if (a.startsWith("buff:")) { buyBuff(p, a.substring(5)); openAlchemy(p); return; }
             if (a.equals("statreset")) {
-                int cost = Math.max(500, d.level * 200);
-                if (d.gold < cost) { Fx.bar(p, "&c골드가 부족해요"); return; }
-                int sum = 0;
-                for (int i = 0; i < d.alloc.length; i++) { sum += d.alloc[i]; d.alloc[i] = 0; }
-                d.gold -= cost;
-                d.points += sum;
-                JobRPG.get().apply(p);
-                p.sendMessage(C.t("&d[스탯 초기화] &f스탯 포인트 " + sum + "개를 돌려받았어요 &7(/스탯)"));
+                statReset(p);
                 openAlchemy(p);
                 return;
             }

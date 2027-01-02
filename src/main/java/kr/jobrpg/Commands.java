@@ -46,7 +46,15 @@ public class Commands implements TabExecutor {
             case "칭호" -> Titles.open(p);
             case "결투" -> Arena.duelCommand(p, a);
             case "전직" -> Gui.openAdvance(p);
-            case "스탯" -> Gui.openStat(p);
+            case "스탯" -> {
+                if (a.length > 0 && a[0].equals("초기화")) {
+                    if (System.currentTimeMillis() - d.resetAskAt > 10000) {
+                        d.resetAskAt = System.currentTimeMillis();
+                        int rc = Village.statResetCost(d);
+                        p.sendMessage(C.t("&d[스탯 초기화] &7비용 " + (rc == 0 ? "&a무료 (첫 번째)" : "&6" + rc + "G") + "&7. 정말 하려면 10초 안에 &e/스탯 초기화 &7를 한 번 더 쳐 주세요"));
+                    } else { d.resetAskAt = 0; Village.statReset(p); }
+                } else Gui.openStat(p);
+            }
             case "스킬" -> skills(p, d);
             default -> { return false; }
         }
@@ -236,6 +244,7 @@ public class Commands implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
+        if (cmd.getName().equals("스탯") && a.length == 1) out.add("초기화");
         if (cmd.getName().equals("거래소") && a.length == 1) out.addAll(java.util.List.of("등록", "내물건"));
         if (cmd.getName().equals("파티") && a.length == 1) out.addAll(java.util.List.of("초대", "수락", "거절", "나가기", "추방", "목록", "채팅"));
         if ((cmd.getName().equals("결투") || (cmd.getName().equals("파티") && a.length == 2)) && a.length <= 2) for (org.bukkit.entity.Player o : org.bukkit.Bukkit.getOnlinePlayers()) out.add(o.getName());

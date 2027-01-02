@@ -26,6 +26,8 @@ public class PlayerData {
     public final java.util.Set<String> titles = new java.util.LinkedHashSet<>();
     public String title;
     public transient String appliedName;
+    public boolean freeResetUsed;
+    public transient long resetAskAt;
     /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
     public int mainStep = 0, mainProg = 0;
     /** 직업 입문 시험 중인 직업 줄 (null = 없음) */
