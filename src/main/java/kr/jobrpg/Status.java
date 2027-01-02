@@ -59,7 +59,8 @@ public class Status implements InventoryHolder {
         PlayerData d = pl.data(p);
         Line l = new Line(8);                       // 제목은 x=8 부터 시작
         l.moveTo(0);
-        l.glyph((char) 0xE302, GUI, 177);           // 배경 (폭 176 + 1)
+        l.c = l.c.append(Hud.screen(2));            // 배경 (x 0 → 176)
+        l.x = 176;
         // 머리띠: 이름 Lv
         l.moveTo(8);
         l.text(p.getName() + "  Lv." + d.level, Key.key("jobrpg", "sth"), NamedTextColor.WHITE);

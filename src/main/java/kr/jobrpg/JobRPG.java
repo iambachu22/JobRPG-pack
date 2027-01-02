@@ -63,6 +63,7 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Keys.Gui(), this);
         getServer().getPluginManager().registerEvents(new Status.Listen(), this);
         Wander.start(this);
+        Sidebar.start(this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
 
         Commands cmd = new Commands(this);
@@ -235,6 +236,7 @@ public final class JobRPG extends JavaPlugin {
             d.keyMode = Math.max(0, Math.min(2, y.getInt("settings.keys", 0)));
             d.showHud = y.getBoolean("settings.hud", true);
             d.showDamage = y.getBoolean("settings.damage", true);
+            d.showSide = y.getBoolean("settings.sidebar", true);
             d.skills.addAll(y.getStringList("skills"));
             List<String> sl = y.getStringList("slots");
             for (int i = 0; i < 4 && i < sl.size(); i++) d.slots[i] = sl.get(i).isEmpty() ? null : sl.get(i);
@@ -266,6 +268,7 @@ public final class JobRPG extends JavaPlugin {
         y.set("settings.keys", d.keyMode);
         y.set("settings.hud", d.showHud);
         y.set("settings.damage", d.showDamage);
+        y.set("settings.sidebar", d.showSide);
         y.set("skills", new ArrayList<>(d.skills));
         List<String> sl = new ArrayList<>();
         for (String s : d.slots) sl.add(s == null ? "" : s);

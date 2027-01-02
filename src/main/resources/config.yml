@@ -4,5 +4,5 @@ pvp: false
 
 # 리소스팩: 플러그인이 접속할 때 직접 보내 줌 (server.properties 의 resource-pack 은 비워 두세요)
 resource-pack:
-  url: "https://github.com/iambachu22/JobRPG-pack/raw/main/packs/7410e6c9fe479c20790c9301a5b368d7aa87c381.zip"
-  sha1: "7410e6c9fe479c20790c9301a5b368d7aa87c381"
+  url: "https://github.com/iambachu22/JobRPG-pack/raw/main/packs/1c63fb2b769b79dcadf3d7090731bc94fa7511a9.zip"
+  sha1: "1c63fb2b769b79dcadf3d7090731bc94fa7511a9"

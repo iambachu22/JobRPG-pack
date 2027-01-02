@@ -1,3 +1,4 @@
+data-version: 3
 # JobRPG 지역 설정
 # 바이옴으로 지역이 자동으로 정해짐. areas 에 사각형 구역을 넣으면 바이옴보다 먼저 적용됨
 # 예) areas:
@@ -23,6 +24,8 @@ regions:
     - grass_slime
     - wild_boar
     - goblin_scout
+    - honey_bee
+    - field_bandit
     boss: goblin_chief
     biomes:
     - plains
@@ -42,6 +45,8 @@ regions:
     - crab_warrior
     - pirate_skeleton
     - merfolk
+    - drowned_sailor
+    - jellyfish
     boss: kraken_spawn
     biomes:
     - beach
@@ -62,6 +67,8 @@ regions:
     - moss_wolf
     - forest_troll
     - spore_shroom
+    - shadow_bat
+    - thorn_dryad
     boss: ancient_treant
     biomes:
     - dark_forest
@@ -81,6 +88,8 @@ regions:
     - sand_scorpion
     - mummy_warrior
     - sand_lizard
+    - sand_worm
+    - desert_nomad
     boss: sand_pharaoh
     biomes:
     - desert
@@ -98,6 +107,8 @@ regions:
     - bog_toad
     - poison_leech
     - swamp_witch
+    - swamp_zombie
+    - mosquito
     boss: swamp_hydra
     biomes:
     - swamp
@@ -110,6 +121,8 @@ regions:
     - frost_wolf
     - ice_wisp
     - yeti
+    - ice_golem
+    - snow_archer
     boss: frost_giant
     biomes:
     - snowy_plains
@@ -135,6 +148,8 @@ regions:
     - magma_golem
     - fire_imp
     - hellhound
+    - lava_slime
+    - demon_knight
     boss: flame_lord
     biomes:
     - nether_wastes
@@ -150,6 +165,8 @@ regions:
     - abyss_eye
     - shadow_knight
     - cave_crawler
+    - void_wraith
+    - abyss_spider
     boss: abyss_watcher
     biomes:
     - deep_dark

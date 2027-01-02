@@ -49,6 +49,21 @@ public final class Hud {
         return b.toString();
     }
 
+    private static final Key GUI = Key.key("jobrpg", "gui");
+
+    /**
+     * 창 배경 그림 (조각 4x3, 각 44x42). 창 왼쪽(x=0)에서 시작해 x=176 에서 끝남.
+     * si: 0,1 = 메뉴 쪽, 2 = 상태창 (gen_menu.py 와 같음)
+     */
+    public static Component screen(int si) {
+        StringBuilder t = new StringBuilder();
+        for (int r = 0; r < 3; r++) {
+            for (int col = 0; col < 4; col++) t.append((char) (0xE500 + si * 16 + r * 4 + col)).append('\uF801');   // 44+1-1 = 44
+            if (r < 2) t.append(space(-176));
+        }
+        return Component.text(t.toString()).font(GUI).color(net.kyori.adventure.text.format.NamedTextColor.WHITE);
+    }
+
     private static Component bar(int base, double ratio, String text) {
         int step = (int) Math.round(Math.max(0, Math.min(1, ratio)) * STEPS);
         int w = width(text) - 1;

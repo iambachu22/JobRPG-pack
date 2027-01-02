@@ -1,3 +1,4 @@
+data-version: 3
 # JobRPG 커스텀 몹 설정
 # hp/atk/armor/mr 은 Lv1 기준. 레벨이 오르면 자동으로 강해짐
 #   체력 x(1+0.18*(레벨-1)), 공격력 x(1+0.10*(레벨-1)), 방어/마저 +0.8*레벨  (보스는 체력 x8, 공격 x1.6)
@@ -650,3 +651,301 @@ mobs:
     - roar
     - summon
     - charge
+  honey_bee:
+    name: 꿀벌 병정
+    color: '&e'
+    base: VEX
+    model: jobrpg:mob/honey_bee
+    scale: 0.6
+    hp: 18
+    atk: 4
+    armor: 2
+    mr: 3
+    xp: 9
+    boss: false
+    glow: false
+    sound: entity.bee.loop_aggressive
+    abilities:
+    - poison
+    drops:
+    - HONEYCOMB:0.5:&e꿀벌집 조각
+  field_bandit:
+    name: 들판 도적
+    color: '&7'
+    base: ZOMBIE
+    model: jobrpg:mob/field_bandit
+    scale: 0.95
+    hp: 30
+    atk: 5
+    armor: 4
+    mr: 3
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.pillager.ambient
+    abilities: []
+    drops:
+    - GOLD_NUGGET:0.6:&e훔친 금화
+    speed: 0.28
+  shadow_bat:
+    name: 그림자 박쥐
+    color: '&8'
+    base: VEX
+    model: jobrpg:mob/shadow_bat
+    scale: 0.6
+    hp: 20
+    atk: 5
+    armor: 2
+    mr: 5
+    xp: 10
+    boss: false
+    glow: false
+    sound: entity.bat.ambient
+    abilities:
+    - blind
+    drops:
+    - LEATHER:0.5:&8박쥐 날개막
+  thorn_dryad:
+    name: 가시 드라이어드
+    color: '&2'
+    base: SKELETON
+    model: jobrpg:mob/thorn_dryad
+    scale: 1.0
+    hp: 26
+    atk: 5
+    armor: 3
+    mr: 9
+    xp: 12
+    boss: false
+    glow: false
+    sound: block.azalea_leaves.break
+    abilities:
+    - slow
+    drops:
+    - VINE:0.6:&2가시 덩굴
+  drowned_sailor:
+    name: 익사한 선원
+    color: '&3'
+    base: ZOMBIE
+    model: jobrpg:mob/drowned_sailor
+    scale: 1.0
+    hp: 32
+    atk: 6
+    armor: 5
+    mr: 4
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.drowned.ambient
+    abilities: []
+    drops:
+    - KELP:0.6:&3젖은 해초
+    speed: 0.24
+  jellyfish:
+    name: 독 해파리
+    color: '&d'
+    base: VEX
+    model: jobrpg:mob/jellyfish
+    scale: 0.7
+    hp: 22
+    atk: 5
+    armor: 1
+    mr: 10
+    xp: 12
+    boss: false
+    glow: true
+    sound: entity.squid.ambient
+    abilities:
+    - poison
+    - slow
+    drops:
+    - GLOW_INK_SAC:0.5:&d해파리 젤
+  sand_worm:
+    name: 모래 지렁이
+    color: '&6'
+    base: HOGLIN
+    model: jobrpg:mob/sand_worm
+    scale: 1.2
+    hp: 44
+    atk: 7
+    armor: 9
+    mr: 4
+    xp: 14
+    boss: false
+    glow: false
+    sound: entity.silverfish.ambient
+    abilities:
+    - knockback
+    drops:
+    - SAND:0.5:&6지렁이 모래주머니
+    speed: 0.24
+  desert_nomad:
+    name: 사막 약탈자
+    color: '&6'
+    base: SKELETON
+    model: jobrpg:mob/desert_nomad
+    scale: 1.0
+    hp: 30
+    atk: 6
+    armor: 5
+    mr: 5
+    xp: 13
+    boss: false
+    glow: false
+    sound: entity.pillager.ambient
+    abilities: []
+    drops:
+    - ARROW:0.7:&6약탈자의 화살
+  swamp_zombie:
+    name: 늪 좀비
+    color: '&2'
+    base: ZOMBIE
+    model: jobrpg:mob/swamp_zombie
+    scale: 1.05
+    hp: 42
+    atk: 7
+    armor: 7
+    mr: 5
+    xp: 13
+    boss: false
+    glow: false
+    sound: entity.zombie.ambient
+    abilities:
+    - poison
+    drops:
+    - ROTTEN_FLESH:0.7:&2늪에 젖은 살점
+    speed: 0.22
+  mosquito:
+    name: 독모기 떼
+    color: '&5'
+    base: VEX
+    model: jobrpg:mob/mosquito
+    scale: 0.5
+    hp: 18
+    atk: 6
+    armor: 1
+    mr: 4
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.bee.loop
+    abilities:
+    - lifesteal
+    - poison
+    drops:
+    - STRING:0.5:&5모기 날개
+  ice_golem:
+    name: 얼음 골렘
+    color: '&b'
+    base: ZOMBIE
+    model: jobrpg:mob/ice_golem
+    scale: 1.1
+    hp: 62
+    atk: 8
+    armor: 14
+    mr: 8
+    xp: 16
+    boss: false
+    glow: true
+    sound: entity.iron_golem.hurt
+    abilities:
+    - freeze
+    - knockback
+    drops:
+    - BLUE_ICE:0.5:&b골렘의 얼음핵
+    speed: 0.2
+  snow_archer:
+    name: 설원 궁수
+    color: '&f'
+    base: SKELETON
+    model: jobrpg:mob/snow_archer
+    scale: 1.0
+    hp: 32
+    atk: 7
+    armor: 5
+    mr: 6
+    xp: 14
+    boss: false
+    glow: false
+    sound: entity.stray.ambient
+    abilities:
+    - slow
+    drops:
+    - SNOWBALL:0.7:&f얼음 화살촉
+  lava_slime:
+    name: 용암 슬라임
+    color: '&6'
+    base: SLIME
+    model: jobrpg:mob/lava_slime
+    scale: 1.0
+    hp: 40
+    atk: 8
+    armor: 6
+    mr: 8
+    xp: 15
+    boss: false
+    glow: true
+    sound: entity.magma_cube.squish
+    abilities:
+    - burn
+    drops:
+    - MAGMA_CREAM:0.6:&6끓는 젤
+  demon_knight:
+    name: 악마 기사
+    color: '&4'
+    base: ZOMBIE
+    model: jobrpg:mob/demon_knight
+    scale: 1.1
+    hp: 55
+    atk: 10
+    armor: 14
+    mr: 10
+    xp: 18
+    boss: false
+    glow: false
+    sound: entity.wither_skeleton.ambient
+    abilities:
+    - burn
+    - bleed
+    drops:
+    - NETHER_BRICK:0.6:&4악마의 갑주 조각
+    speed: 0.25
+  void_wraith:
+    name: 공허 망령
+    color: '&5'
+    base: VEX
+    model: jobrpg:mob/void_wraith
+    scale: 1.0
+    hp: 38
+    atk: 10
+    armor: 5
+    mr: 16
+    xp: 17
+    boss: false
+    glow: true
+    sound: entity.vex.ambient
+    abilities:
+    - weakness
+    - wither
+    drops:
+    - ECHO_SHARD:0.3:&5공허의 파편
+  abyss_spider:
+    name: 심연 거미
+    color: '&5'
+    base: HOGLIN
+    model: jobrpg:mob/abyss_spider
+    scale: 1.1
+    hp: 44
+    atk: 9
+    armor: 9
+    mr: 8
+    xp: 17
+    boss: false
+    glow: false
+    sound: entity.spider.ambient
+    abilities:
+    - poison
+    - slow
+    drops:
+    - SPIDER_EYE:0.6:&5심연 거미눈
+    speed: 0.36

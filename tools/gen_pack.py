@@ -218,6 +218,7 @@ TEMPLATES = dict(biped=biped, quadruped=quadruped, insect=insect, blob=blob, flo
 # base: ZOMBIE(근접 인간형) SKELETON(원거리) HOGLIN(네발/곤충/뱀) SLIME(점액) VEX(근접 비행) BLAZE(원거리 비행)
 # hp/atk/armor/mr = Lv1 기준 수치 (레벨이 오를수록 자동으로 커짐)
 MOBS = {}
+DATA_VERSION = 3   # 몹·지역 설정을 바꾸면 올림 → 서버의 옛 mobs.yml/regions.yml 을 자동으로 새로 씀
 def mob(mid, name, base, tpl, pal, opts=(), scale=1.0, hp=30, atk=4, armor=5, mr=5, speed=None, xp=10,
         abilities=(), boss=False, skills=(), glow=False, drops=(), color="&f", sound="entity.zombie.ambient"):
     MOBS[mid] = dict(name=name, base=base, tpl=tpl, pal=pal, opts=opts, scale=scale, hp=hp, atk=atk, armor=armor,
@@ -274,23 +275,41 @@ mob("shadow_knight", "그림자 기사", "ZOMBIE", "biped", P("#1f1f2a", "#15151
 mob("cave_crawler", "동굴 포식자", "HOGLIN", "insect", P("#2a2f3a", "#1a1f2a", accent="#4affd0", eye="#4affd0"), {"manyeyes", "spines"}, 1.0, hp=36, atk=8, armor=8, mr=6, speed=0.34, xp=15, abilities=["poison", "bleed"], glow=True, drops=["SCULK:0.5:&3포식자의 갑각"], color="&3", sound="entity.spider.ambient")
 mob("abyss_watcher", "심연의 감시자", "VEX", "floating", P("#1a0f2a", "#0f0a1a", accent="#3a1a5a", eye="#ff3aff"), {"bigeye", "crown", "arms"}, 2.2, hp=65, atk=10, armor=10, mr=16, xp=22, boss=True, skills=["nova", "roar", "summon", "charge"], abilities=["blind", "wither"], glow=True, drops=["ECHO_SHARD:1.0:&5감시자의 메아리", "NETHER_STAR:0.3:&d심연의 별"], color="&5", sound="entity.warden.roar")
 
+# ---------------------------------------------------------------- 추가 몬스터 (지역마다 2종)
+mob("honey_bee", "꿀벌 병정", "VEX", "floating", P("#f2c23a", "#2a2010", accent="#fff2b0", eye="#101010"), {"wings"}, 0.6, hp=18, atk=4, armor=2, mr=3, xp=9, abilities=["poison"], drops=["HONEYCOMB:0.5:&e꿀벌집 조각"], color="&e", sound="entity.bee.loop_aggressive")
+mob("field_bandit", "들판 도적", "ZOMBIE", "biped", P("#6a4a3a", "#3a2a1e", skin="#d9a27a", accent="#2a2a2a", eye="#2a2a2a"), {"hood": 1, "weapon": "sword"}, 0.95, hp=30, atk=5, armor=4, mr=3, speed=0.28, xp=11, drops=["GOLD_NUGGET:0.6:&e훔친 금화"], color="&7", sound="entity.pillager.ambient")
+mob("shadow_bat", "그림자 박쥐", "VEX", "floating", P("#2a2230", "#1a141f", accent="#4a3a5a", eye="#ff3a3a"), {"wings", "bigeye"}, 0.6, hp=20, atk=5, armor=2, mr=5, xp=10, abilities=["blind"], drops=["LEATHER:0.5:&8박쥐 날개막"], color="&8", sound="entity.bat.ambient")
+mob("thorn_dryad", "가시 드라이어드", "SKELETON", "biped", P("#3f6a2a", "#2a4a1f", skin="#8ac06a", accent="#5a3a22", eye="#ffea4a"), {"hood": 1, "weapon": "staff"}, 1.0, hp=26, atk=5, armor=3, mr=9, xp=12, abilities=["slow"], drops=["VINE:0.6:&2가시 덩굴"], color="&2", sound="block.azalea_leaves.break")
+mob("drowned_sailor", "익사한 선원", "ZOMBIE", "biped", P("#3a5a6a", "#2a3a4a", skin="#7aa0a0", accent="#a82a2a", eye="#aaffee"), {"bandana": 1, "weapon": "sword"}, 1.0, hp=32, atk=6, armor=5, mr=4, speed=0.24, xp=12, drops=["KELP:0.6:&3젖은 해초"], color="&3", sound="entity.drowned.ambient")
+mob("jellyfish", "독 해파리", "VEX", "floating", P("#c8a0ff", "#a070e0", accent="#f0d8ff", eye="#ffffff"), {"crystal", "arms"}, 0.7, hp=22, atk=5, armor=1, mr=10, xp=12, abilities=["poison", "slow"], glow=True, drops=["GLOW_INK_SAC:0.5:&d해파리 젤"], color="&d", sound="entity.squid.ambient")
+mob("sand_worm", "모래 지렁이", "HOGLIN", "serpent", P("#b08a50", "#8a6a3a", accent="#e8c890", eye="#2a1a0a"), {"sucker"}, 1.2, hp=44, atk=7, armor=9, mr=4, speed=0.24, xp=14, abilities=["knockback"], drops=["SAND:0.5:&6지렁이 모래주머니"], color="&6", sound="entity.silverfish.ambient")
+mob("desert_nomad", "사막 약탈자", "SKELETON", "biped", P("#c8a060", "#6a4a2a", skin="#c8905a", accent="#2b4aa8", eye="#2a2a2a"), {"hood": 1, "weapon": "bow"}, 1.0, hp=30, atk=6, armor=5, mr=5, xp=13, drops=["ARROW:0.7:&6약탈자의 화살"], color="&6", sound="entity.pillager.ambient")
+mob("swamp_zombie", "늪 좀비", "ZOMBIE", "biped", P("#4a5a3a", "#3a4a2a", skin="#6a8a5a", accent="#2f3a1f", eye="#c8ff4a"), {"weapon": "club"}, 1.05, hp=42, atk=7, armor=7, mr=5, speed=0.22, xp=13, abilities=["poison"], drops=["ROTTEN_FLESH:0.7:&2늪에 젖은 살점"], color="&2", sound="entity.zombie.ambient")
+mob("mosquito", "독모기 떼", "VEX", "floating", P("#3a3a2a", "#2a2a1a", accent="#c84a4a", eye="#ff5a2a"), {"wings"}, 0.5, hp=18, atk=6, armor=1, mr=4, xp=12, abilities=["lifesteal", "poison"], drops=["STRING:0.5:&5모기 날개"], color="&5", sound="entity.bee.loop")
+mob("ice_golem", "얼음 골렘", "ZOMBIE", "golem", P("#9ad0f0", "#7ab0d8", skin="#b8e8ff", accent="#e8faff", eye="#4ac0ff"), {"crystals"}, 1.1, hp=62, atk=8, armor=14, mr=8, speed=0.2, xp=16, abilities=["freeze", "knockback"], glow=True, drops=["BLUE_ICE:0.5:&b골렘의 얼음핵"], color="&b", sound="entity.iron_golem.hurt")
+mob("snow_archer", "설원 궁수", "SKELETON", "biped", P("#e8eef2", "#a0b0c0", skin="#d8c0a8", accent="#4a6a9a", eye="#2a2a2a"), {"hood": 1, "weapon": "bow"}, 1.0, hp=32, atk=7, armor=5, mr=6, xp=14, abilities=["slow"], drops=["SNOWBALL:0.7:&f얼음 화살촉"], color="&f", sound="entity.stray.ambient")
+mob("lava_slime", "용암 슬라임", "SLIME", "blob", P("#ff6a1a", "#c83a0a", accent="#ffd34d", eye="#2a0a0a"), {"leaf"}, 1.0, hp=40, atk=8, armor=6, mr=8, xp=15, abilities=["burn"], glow=True, drops=["MAGMA_CREAM:0.6:&6끓는 젤"], color="&6", sound="entity.magma_cube.squish")
+mob("demon_knight", "악마 기사", "ZOMBIE", "biped", P("#3a1a1a", "#2a0f0f", skin="#8a2a1a", accent="#ff5a1a", eye="#ffee4a"), {"horns": 1, "pauldron": 1, "weapon": "bigsword"}, 1.1, hp=55, atk=10, armor=14, mr=10, speed=0.25, xp=18, abilities=["burn", "bleed"], drops=["NETHER_BRICK:0.6:&4악마의 갑주 조각"], color="&4", sound="entity.wither_skeleton.ambient")
+mob("void_wraith", "공허 망령", "VEX", "floating", P("#140f1f", "#0a0714", accent="#6a3aaa", eye="#d05aff"), {"arms", "horns"}, 1.0, hp=38, atk=10, armor=5, mr=16, xp=17, abilities=["weakness", "wither"], glow=True, drops=["ECHO_SHARD:0.3:&5공허의 파편"], color="&5", sound="entity.vex.ambient")
+mob("abyss_spider", "심연 거미", "HOGLIN", "insect", P("#1a1a24", "#0f0f18", accent="#a03aff", eye="#ff3aff"), {"manyeyes", "claws"}, 1.1, hp=44, atk=9, armor=9, mr=8, speed=0.36, xp=17, abilities=["poison", "slow"], drops=["SPIDER_EYE:0.6:&5심연 거미눈"], color="&5", sound="entity.spider.ambient")
+
 REGIONS = {
-    "plains": dict(name="&a초록 평원", min=1, max=10, mobs=["grass_slime", "wild_boar", "goblin_scout"], boss="goblin_chief",
+    "plains": dict(name="&a초록 평원", min=1, max=10, mobs=["grass_slime", "wild_boar", "goblin_scout", "honey_bee", "field_bandit"], boss="goblin_chief",
                    biomes=["plains", "sunflower_plains", "meadow", "flower_forest", "forest", "birch_forest", "old_growth_birch_forest", "cherry_grove", "river"]),
-    "coast": dict(name="&3파도 해안", min=8, max=20, mobs=["crab_warrior", "pirate_skeleton", "merfolk"], boss="kraken_spawn",
+    "coast": dict(name="&3파도 해안", min=8, max=20, mobs=["crab_warrior", "pirate_skeleton", "merfolk", "drowned_sailor", "jellyfish"], boss="kraken_spawn",
                   biomes=["beach", "stony_shore", "mushroom_fields", "ocean", "deep_ocean", "lukewarm_ocean", "deep_lukewarm_ocean", "warm_ocean", "cold_ocean", "deep_cold_ocean"]),
-    "darkwood": dict(name="&2어둠의 숲", min=10, max=22, mobs=["moss_wolf", "forest_troll", "spore_shroom"], boss="ancient_treant",
+    "darkwood": dict(name="&2어둠의 숲", min=10, max=22, mobs=["moss_wolf", "forest_troll", "spore_shroom", "shadow_bat", "thorn_dryad"], boss="ancient_treant",
                      biomes=["dark_forest", "pale_garden", "dappled_forest", "taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga", "jungle", "sparse_jungle", "bamboo_jungle"]),
-    "desert": dict(name="&6타는 사막", min=20, max=35, mobs=["sand_scorpion", "mummy_warrior", "sand_lizard"], boss="sand_pharaoh",
+    "desert": dict(name="&6타는 사막", min=20, max=35, mobs=["sand_scorpion", "mummy_warrior", "sand_lizard", "sand_worm", "desert_nomad"], boss="sand_pharaoh",
                    biomes=["desert", "badlands", "eroded_badlands", "wooded_badlands", "savanna", "savanna_plateau", "windswept_savanna"]),
-    "swamp": dict(name="&5독안개 늪", min=30, max=45, mobs=["bog_toad", "poison_leech", "swamp_witch"], boss="swamp_hydra",
+    "swamp": dict(name="&5독안개 늪", min=30, max=45, mobs=["bog_toad", "poison_leech", "swamp_witch", "swamp_zombie", "mosquito"], boss="swamp_hydra",
                   biomes=["swamp", "mangrove_swamp"]),
-    "frost": dict(name="&b서리 고원", min=40, max=55, mobs=["frost_wolf", "ice_wisp", "yeti"], boss="frost_giant",
+    "frost": dict(name="&b서리 고원", min=40, max=55, mobs=["frost_wolf", "ice_wisp", "yeti", "ice_golem", "snow_archer"], boss="frost_giant",
                   biomes=["snowy_plains", "ice_spikes", "snowy_taiga", "snowy_beach", "grove", "snowy_slopes", "frozen_peaks", "jagged_peaks",
                           "stony_peaks", "frozen_river", "frozen_ocean", "deep_frozen_ocean", "windswept_hills", "windswept_forest", "windswept_gravelly_hills"]),
-    "inferno": dict(name="&c화염 지옥", min=60, max=80, mobs=["magma_golem", "fire_imp", "hellhound"], boss="flame_lord",
+    "inferno": dict(name="&c화염 지옥", min=60, max=80, mobs=["magma_golem", "fire_imp", "hellhound", "lava_slime", "demon_knight"], boss="flame_lord",
                     biomes=["nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas"]),
-    "abyss": dict(name="&5심연", min=75, max=95, mobs=["abyss_eye", "shadow_knight", "cave_crawler"], boss="abyss_watcher",
+    "abyss": dict(name="&5심연", min=75, max=95, mobs=["abyss_eye", "shadow_knight", "cave_crawler", "void_wraith", "abyss_spider"], boss="abyss_watcher",
                   biomes=["deep_dark", "dripstone_caves", "lush_caves", "the_end", "end_highlands", "end_midlands", "small_end_islands", "end_barrens"]),
 }
 
@@ -406,12 +425,13 @@ def main():
              "# abilities(피격 효과): poison slow burn wither freeze blind bleed weakness knockback lifesteal\n"
              "# boss-skills: slam summon roar nova charge root\n# drops: 재료:확률:이름\n")
     with open(os.path.join(RES, "mobs.yml"), "w", encoding="utf-8") as fp:
-        fp.write(hdr_m); yaml.safe_dump({"mobs": mobs_out}, fp, allow_unicode=True, sort_keys=False, width=200)
+        fp.write("data-version: %d\n" % DATA_VERSION); fp.write(hdr_m); yaml.safe_dump({"mobs": mobs_out}, fp, allow_unicode=True, sort_keys=False, width=200)
     reg_out = {k: dict(name=v["name"], **{"min-level": v["min"], "max-level": v["max"]}, mobs=v["mobs"], boss=v["boss"], biomes=v["biomes"]) for k, v in REGIONS.items()}
     hdr_r = ("# JobRPG 지역 설정\n# 바이옴으로 지역이 자동으로 정해짐. areas 에 사각형 구역을 넣으면 바이옴보다 먼저 적용됨\n"
              "# 예) areas:\n#   - {region: abyss, world: world, x1: 1000, z1: 1000, x2: 1400, z2: 1400}\n"
              "# worlds 가 비어 있으면 모든 월드에 적용. model-yaw-offset: 몹이 뒤로 걷는 것처럼 보이면 180 으로\n")
     with open(os.path.join(RES, "regions.yml"), "w", encoding="utf-8") as fp:
+        fp.write("data-version: %d\n" % DATA_VERSION)
         fp.write(hdr_r)
         yaml.safe_dump({"settings": {"worlds": [], "replace-vanilla-monsters": True, "spawn-interval-seconds": 4, "mobs-per-player": 10,
                                      "spawn-min-distance": 14, "spawn-max-distance": 32, "safe-zone-radius": 52, "boss-chance": 0.015,

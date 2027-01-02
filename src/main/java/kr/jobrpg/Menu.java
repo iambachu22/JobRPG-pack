@@ -59,7 +59,7 @@ public class Menu implements InventoryHolder {
     private static Component title(int page) {
         return Component.empty()
                 .append(Component.text(Hud.space(-8)).font(HUD))
-                .append(Component.text(String.valueOf((char) (0xE300 + page))).font(GUI).color(NamedTextColor.WHITE));
+                .append(Hud.screen(page));
     }
 
     /** 보이지 않는 칸 아이템 (설명만) */

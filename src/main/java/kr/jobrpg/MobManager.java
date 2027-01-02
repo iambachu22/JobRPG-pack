@@ -101,8 +101,8 @@ public class MobManager {
         mobs.clear(); regions.clear(); biomeToRegion.clear(); areas.clear();
         File mf = new File(pl.getDataFolder(), "mobs.yml");
         File rf = new File(pl.getDataFolder(), "regions.yml");
-        if (!mf.exists()) pl.saveResource("mobs.yml", false);
-        if (!rf.exists()) pl.saveResource("regions.yml", false);
+        upgrade(mf, "mobs.yml");
+        upgrade(rf, "regions.yml");
         YamlConfiguration my = YamlConfiguration.loadConfiguration(mf);
         YamlConfiguration ry = YamlConfiguration.loadConfiguration(rf);
 
@@ -167,6 +167,23 @@ public class MobManager {
             } catch (Exception ex) { pl.getLogger().warning("areas 항목 오류: " + m); }
         }
         pl.getLogger().info("커스텀 몹 " + mobs.size() + "종, 지역 " + regions.size() + "개 로드");
+    }
+
+    /** 플러그인에 든 설정이 더 새 버전이면 서버 파일을 새로 씀 (옛 파일은 .old 로 보관) */
+    private void upgrade(File f, String name) {
+        if (!f.exists()) { pl.saveResource(name, false); return; }
+        try (java.io.InputStream in = pl.getResource(name)) {
+            if (in == null) return;
+            int want = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getInt("data-version", 0);
+            int have = YamlConfiguration.loadConfiguration(f).getInt("data-version", 0);
+            if (want > have) {
+                File old = new File(f.getParentFile(), name + ".old");
+                if (old.exists()) old.delete();
+                f.renameTo(old);
+                pl.saveResource(name, true);
+                pl.getLogger().info(name + " 를 새 버전(" + want + ")으로 바꿨습니다 (예전 파일: " + name + ".old)");
+            }
+        } catch (Exception ex) { pl.getLogger().warning(name + " 버전 확인 실패: " + ex); }
     }
 
     public boolean worldEnabled(World w) { return worlds.isEmpty() || worlds.contains(w.getName()); }

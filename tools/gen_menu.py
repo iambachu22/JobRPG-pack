@@ -257,19 +257,31 @@ def build(assets_root):
     T = os.path.join(A, "textures", "font")
     os.makedirs(T, exist_ok=True)
     out = []
-    for pi in range(len(PAGES)):
-        im = page_image(pi, icons)
-        im.save(os.path.join(T, f"menu{pi + 1}.png")); out.append(im)
-    st = status_image()
-    st.save(os.path.join(T, "status.png")); out.append(st)
-    providers = [{"type": "bitmap", "file": f"jobrpg:font/menu{i + 1}.png", "height": 126, "ascent": 13, "chars": [chr(0xE300 + i)]} for i in range(len(PAGES))]
-    providers.append({"type": "bitmap", "file": "jobrpg:font/status.png", "height": 126, "ascent": 13, "chars": [chr(0xE302)]})
+    images = [page_image(pi, icons) for pi in range(len(PAGES))] + [status_image()]
+    # 글꼴 그림은 한 장이 256px 를 넘으면 안 보이므로 4x3 조각(176x168)으로 나눔
+    # 조각 문자 = 0xE500 + 화면번호*16 + 행*4 + 열 (Menu.java 의 bg() 와 같음)
+    adv = {}
+    for bit in range(8):
+        adv[chr(0xF801 + bit)] = -(1 << bit)
+        adv[chr(0xF821 + bit)] = 1 << bit
+    providers = [{"type": "space", "advances": adv}]
+    for si, im in enumerate(images):
+        out.append(im)
+        for r in range(3):
+            for c in range(4):
+                tile = im.crop((c * 176, r * 168, (c + 1) * 176, (r + 1) * 168))
+                fn = f"screen{si}_{r}{c}.png"
+                tile.save(os.path.join(T, fn))
+                providers.append({"type": "bitmap", "file": f"jobrpg:font/{fn}", "height": 42, "ascent": 13 - r * 42,
+                                  "chars": [chr(0xE500 + si * 16 + r * 4 + c)]})
     # 직업 이름 글자 (상태창 머리띠용): 높이 9, 위치 y=6
     jobs = job_names(root)
-    jt = Image.new("RGBA", (80 * X, 9 * X * len(jobs)), (0, 0, 0, 0))
+    jt = Image.new("RGBA", (60 * X, 9 * X * len(jobs)), (0, 0, 0, 0))
     jd = ImageDraw.Draw(jt)
     for i, (jid, nm) in enumerate(jobs):
-        jd.text((0, i * 9 * X + 4 * X), nm, font=font(7 * X), fill=(255, 225, 140), anchor="lm", stroke_width=X // 2, stroke_fill=(40, 20, 10))
+        fs = 7 * X
+        while jd.textlength(nm, font=font(fs)) > 58 * X and fs > 4 * X: fs -= X // 2
+        jd.text((0, i * 9 * X + 4 * X), nm, font=font(fs), fill=(255, 225, 140), anchor="lm", stroke_width=X // 2, stroke_fill=(40, 20, 10))
     jt.save(os.path.join(T, "jobnames.png"))
     providers.append({"type": "bitmap", "file": "jobrpg:font/jobnames.png", "height": 9, "ascent": 13 - 5,
                       "chars": [chr(0xE400 + i) for i in range(len(jobs))]})

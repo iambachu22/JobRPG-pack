@@ -32,7 +32,7 @@ public class PlayerData {
     /** 길찾기 목적지 */
     public org.bukkit.Location navLoc;
     public String navName;
-    public boolean showHud = true, showDamage = true;
+    public boolean showHud = true, showDamage = true, showSide = true;
     /** 배운 스킬 id */
     public final java.util.Set<String> skills = new java.util.LinkedHashSet<>();
     /** 스킬 키 4칸: 0=Q, 1=F, 2=웅크리기+Q, 3=웅크리기+F */

@@ -42,7 +42,7 @@ public class InputListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) { pl.unload(e.getPlayer()); }
+    public void onQuit(PlayerQuitEvent e) { Sidebar.remove(e.getPlayer()); pl.unload(e.getPlayer()); }
 
     @EventHandler
     public void onRespawn(PlayerRespawnEvent e) {
