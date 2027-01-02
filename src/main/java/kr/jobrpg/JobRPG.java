@@ -70,10 +70,12 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new BossRooms.Listen(), this);
         getServer().getPluginManager().registerEvents(new Dungeons.Listen(), this);
         getServer().getPluginManager().registerEvents(new Arena.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Market.Listen(), this);
+        Market.load(this);
         getServer().getScheduler().runTaskTimer(this, Dungeons::tick, 40, 20);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "파티", "결투", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "파티", "결투", "거래소", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }

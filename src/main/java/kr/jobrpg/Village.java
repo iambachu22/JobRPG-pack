@@ -279,6 +279,7 @@ public class Village implements InventoryHolder {
         l.add(new Ware(Items.stone(2, 1), 1500));
         l.add(new Ware(Items.stone(3, 1), 12000));
         for (int i = 0; i < Dungeons.ALL.size(); i++) l.add(new Ware(Dungeons.keyItem(i), Dungeons.ALL.get(i).keyGold()));
+        l.add(new Ware(Market.jobTicket(), (int) Market.JOB_TICKET_PRICE));
         return l;
     }
 
@@ -342,6 +343,8 @@ public class Village implements InventoryHolder {
             v.act.put(16, "sellall");
             v.inv.setItem(22, C.item(Material.SADDLE, "&6&l탈것 상점", List.of("&7말 · 해골마 · 서리 늑대 · 화염 사자", "", "&e클릭")));
             v.act.put(22, "mounts");
+            v.inv.setItem(24, C.item(Material.ENDER_CHEST, "&b&l플레이어 거래소", List.of("&7다른 플레이어가 올린 물건 사기", "&7내 물건 올리기: 손에 들고 &f/거래소 등록 가격", "", "&e클릭")));
+            v.act.put(24, "market");
         }
         p.openInventory(v.inv);
     }
@@ -639,6 +642,7 @@ public class Village implements InventoryHolder {
                 case "enhance" -> Gui.openEnhance(p);
                 case "soul" -> openSoulShop(p);
                 case "mounts" -> Mounts.open(p, true);
+                case "market" -> Market.open(p, 0, false);
                 case "shop" -> openShop(p, smith);
                 case "job" -> { if (d.job == null) Gui.openJob(p); else Gui.openAdvance(p); }
                 case "board" -> Gui.openQuests(p, "board");

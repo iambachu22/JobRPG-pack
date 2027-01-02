@@ -42,6 +42,7 @@ public class Commands implements TabExecutor {
             case "지갑" -> wallet(p);
             case "송금" -> pay(p, d, a);
             case "파티" -> Party.command(p, a);
+            case "거래소" -> Market.command(p, a);
             case "결투" -> Arena.duelCommand(p, a);
             case "전직" -> Gui.openAdvance(p);
             case "스탯" -> Gui.openStat(p);
@@ -220,6 +221,7 @@ public class Commands implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
+        if (cmd.getName().equals("거래소") && a.length == 1) out.addAll(java.util.List.of("등록", "내물건"));
         if (cmd.getName().equals("파티") && a.length == 1) out.addAll(java.util.List.of("초대", "수락", "거절", "나가기", "추방", "목록", "채팅"));
         if ((cmd.getName().equals("결투") || (cmd.getName().equals("파티") && a.length == 2)) && a.length <= 2) for (org.bukkit.entity.Player o : org.bukkit.Bukkit.getOnlinePlayers()) out.add(o.getName());
         if (cmd.getName().equals("결투") && a.length == 1) out.addAll(java.util.List.of("수락", "거절"));

@@ -20,6 +20,9 @@ commands:
   결투:
     description: 1대1 결투 (/결투 닉네임, /결투 수락)
     aliases: [duel]
+  거래소:
+    description: 플레이어 거래소 (/거래소, /거래소 등록 가격)
+    aliases: [market, ah]
   송금:
     description: 골드 보내기 (/송금 닉네임 금액)
     aliases: [pay]
