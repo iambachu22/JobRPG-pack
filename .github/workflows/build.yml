@@ -2,6 +2,8 @@ name: Build JobRPG
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +21,12 @@ jobs:
         with:
           name: JobRPG-plugin
           path: build/libs/*.jar
+      - name: Publish jar to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: plugin-latest
+          name: JobRPG 플러그인 (최신 빌드)
+          body: "Paper 26.3 용 JobRPG 플러그인. 아래 JobRPG-2.0.0.jar 를 서버 plugins 폴더에 넣으세요."
+          target_commitish: plugin
+          files: build/libs/*.jar
+          make_latest: true
