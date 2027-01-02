@@ -88,8 +88,8 @@ public final class Fx {
     /** 직업 보정 (약했던 직업 강화) */
     public static double jobBuff(Player p) {
         return switch (String.valueOf(Jobs.line(pl().data(p)))) {
-            case "prayer" -> 1.3;
-            case "sniper", "archer" -> 1.25;
+            case "prayer" -> 1.55;
+            case "sniper", "archer" -> 1.5;
             default -> 1.0;
         } * nerf(p) * (Village.buff(pl().data(p), "power") ? 1.2 : 1.0);
     }
