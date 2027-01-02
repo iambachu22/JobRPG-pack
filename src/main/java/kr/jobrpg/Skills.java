@@ -82,6 +82,7 @@ public final class Skills {
 
     private static void fire(Player p, PlayerData d, Skill s) {
         if (s.fn.cast(p, d)) {
+            Motion.cast(p);
             d.cooldowns.put(s.id, now() + s.cooldown * 1000L);
             d.faith = Math.max(0, d.faith - s.faith);
             d.mana = Math.max(0, d.mana - manaCost(s));
@@ -1250,6 +1251,120 @@ public final class Skills {
             ringDust(p.getLocation(), 10, Color.fromRGB(200, 200, 255));
             for (LivingEntity e : es) stun(e, 60);
             later(60, () -> { for (LivingEntity e : es) if (e.isValid()) { damage(p, e, 50 + ap(p) * 2.5, DmgType.MAGIC); particle(e.getLocation().add(0, 1, 0), Particle.END_ROD, 20, 0.4, 0.1); } });
+            return true;
+        });
+    }
+
+    // ==================================================================================
+    // 검사
+    static {
+        reg("swordsman", "질풍 베기", "앞으로 파고들며 부채꼴 베기. 18 + 물리피해x1.4", 6, (p, d) -> {
+            dash(p, 1.0, 0.1);
+            later(4, () -> {
+                particle(p.getLocation().add(p.getLocation().getDirection().setY(0).multiply(1.5)).add(0, 1, 0), Particle.SWEEP_ATTACK, 3, 0.6, 0);
+                sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.3f);
+                for (LivingEntity e : cone(p, 4, 100)) damage(p, e, 18 + ad(p) * 1.4, DmgType.PHYSICAL);
+            });
+            return true;
+        });
+        reg("swordsman_l2", "반격 자세", "2초 동안 받는 피해 80% 감소, 끝나면 주변 4칸 반격 25 + 물리피해x1.8", 10, (p, d) -> {
+            effect(p, PotionEffectType.RESISTANCE, 40, 3);
+            effect(p, PotionEffectType.SLOWNESS, 40, 1);
+            sound(p.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.4f);
+            repeat(5, 8, i -> ringDust(p.getLocation().add(0, 1, 0), 0.9, Color.fromRGB(230, 230, 255)));
+            later(40, () -> {
+                if (!p.isOnline()) return;
+                particle(p.getLocation().add(0, 1, 0), Particle.SWEEP_ATTACK, 6, 1.2, 0);
+                sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f, 0.8f);
+                for (LivingEntity e : enemies(p.getLocation(), 4, p)) damage(p, e, 25 + ad(p) * 1.8, DmgType.PHYSICAL);
+            });
+            return true;
+        });
+        reg("swordsman_q1", "삼연격", "빠르게 3번 베기. 회당 11 + 물리피해x1.0", 8, (p, d) -> {
+            repeat(5, 3, i -> {
+                sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.2f + i * 0.2f);
+                particle(p.getLocation().add(p.getLocation().getDirection().setY(0).multiply(1.5)).add(0, 1, 0), Particle.SWEEP_ATTACK, 2, 0.5, 0);
+                for (LivingEntity e : cone(p, 4.5, 90)) damage(p, e, 11 + ad(p), DmgType.PHYSICAL);
+            });
+            return true;
+        });
+        reg("swordsman_q2", "만검귀종", "2초 동안 주변 6칸에 검의 비(10회 x 12 + 물리피해x0.9), 마지막에 55 + 물리피해x2.6", 35, (p, d) -> {
+            Location c = p.getLocation();
+            sound(c, Sound.ITEM_TRIDENT_RIPTIDE_1, 1.2f, 0.8f);
+            repeat(4, 11, i -> {
+                for (int k = 0; k < 6; k++) {
+                    Location t = c.clone().add(Math.random() * 12 - 6, 5, Math.random() * 12 - 6);
+                    beam(t, t.clone().subtract(0, 5, 0), Particle.END_ROD);
+                }
+                if (i < 10) { for (LivingEntity e : enemies(c, 6, p)) damage(p, e, 12 + ad(p) * 0.9, DmgType.PHYSICAL); }
+                else {
+                    particle(c, Particle.EXPLOSION_EMITTER, 1, 0, 0);
+                    sound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.4f);
+                    for (LivingEntity e : enemies(c, 6, p)) damage(p, e, 55 + ad(p) * 2.6, DmgType.PHYSICAL);
+                }
+            });
+            return true;
+        });
+        reg("swordsman_saint", "일섬", "앞으로 10칸을 순식간에 지나가며 경로의 모든 적에게 38 + 물리피해x2.3", 10, (p, d) -> {
+            List<LivingEntity> hit = line(p, 10, 1.0);
+            Location end = lineEnd(p, 10);
+            end.setDirection(p.getLocation().getDirection());
+            if (!end.getBlock().isPassable()) end = p.getLocation();
+            beamDust(p.getEyeLocation(), end.clone().add(0, 1.5, 0), Color.fromRGB(255, 255, 255), 1.2f);
+            Vector back = p.getLocation().getDirection().normalize().multiply(0.6);
+            p.teleport(end.clone().subtract(back.getX(), back.getY(), back.getZ()));
+            sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1.2f, 1.8f);
+            for (LivingEntity e : hit) damage(p, e, 38 + ad(p) * 2.3, DmgType.PHYSICAL);
+            return true;
+        });
+        reg("swordsman_god", "검신강림", "8초 동안 주는 피해 +30%, 힘II, 매초 앞쪽으로 검기 (15 + 물리피해x0.8)", 40, (p, d) -> {
+            d.powerUntil = now() + 8000;
+            effect(p, PotionEffectType.STRENGTH, 160, 1);
+            sound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.8f);
+            repeat(20, 8, i -> {
+                particle(p.getLocation().add(0, 2.2, 0), Particle.END_ROD, 6, 0.3, 0.02);
+                Location end = lineEnd(p, 8);
+                beam(p.getEyeLocation(), end, Particle.SWEEP_ATTACK);
+                for (LivingEntity e : line(p, 8, 0.8)) damage(p, e, 15 + ad(p) * 0.8, DmgType.PHYSICAL);
+            });
+            return true;
+        });
+        reg("swordsman_iai", "발도", "1초 동안 자세를 잡은 뒤 앞쪽 12칸을 한 번에 벰. 85 + 물리피해x3.6", 18, (p, d) -> {
+            effect(p, PotionEffectType.SLOWNESS, 20, 5);
+            sound(p.getLocation(), Sound.ITEM_ARMOR_EQUIP_NETHERITE, 1f, 0.6f);
+            later(20, () -> {
+                if (!p.isOnline()) return;
+                Vector dir = p.getLocation().getDirection().setY(0).normalize();
+                for (double r = 2; r <= 12; r += 1.5) for (int a = -3; a <= 3; a++)
+                    particle(p.getLocation().add(dir.clone().rotateAroundY(Math.toRadians(a * 8)).multiply(r)).add(0, 1, 0), Particle.SWEEP_ATTACK, 1, 0, 0);
+                sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.5f, 0.6f);
+                for (LivingEntity e : cone(p, 12, 60)) damage(p, e, 85 + ad(p) * 3.6, DmgType.PHYSICAL);
+            });
+            return true;
+        });
+        reg("swordsman_magic", "마검 참격", "검기를 날림. 관통 32 + 물리피해x1.9", 9, (p, d) -> {
+            sound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.6f);
+            projectile(p, p.getEyeLocation(), p.getEyeLocation().getDirection(), 1.6, 26, 0.8,
+                    l -> dust(l, Color.fromRGB(150, 90, 255), 1.6f, 4, 0.2), e -> { damage(p, e, 32 + ad(p) * 1.9, DmgType.PHYSICAL); return false; }, null);
+            return true;
+        });
+        reg("swordsman_dark", "암흑 폭주", "반경 6칸 어둠 폭발. 48 + 물리피해x2.3, 시듦, 피해의 30% 회복", 18, (p, d) -> {
+            sound(p.getLocation(), Sound.ENTITY_WITHER_SHOOT, 1f, 0.6f);
+            dust(p.getLocation().add(0, 1, 0), Color.fromRGB(40, 0, 60), 2f, 80, 2.5);
+            for (LivingEntity e : enemies(p.getLocation(), 6, p)) {
+                double dmg = 48 + ad(p) * 2.3;
+                damage(p, e, dmg, DmgType.PHYSICAL);
+                effect(e, PotionEffectType.WITHER, 80, 1);
+                heal(p, reduce(e, dmg, DmgType.PHYSICAL) * 0.3, true);
+            }
+            return true;
+        });
+        reg("swordsman_rune", "룬 각인", "10초 동안 주는 피해 +30%, 흡수III, 저항I", 25, (p, d) -> {
+            d.powerUntil = now() + 10000;
+            effect(p, PotionEffectType.ABSORPTION, 200, 2);
+            effect(p, PotionEffectType.RESISTANCE, 200, 0);
+            sound(p.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1f, 1f);
+            repeat(10, 20, i -> ringDust(p.getLocation().add(0, 0.2, 0), 1.2, Color.fromRGB(90, 200, 255)));
             return true;
         });
     }

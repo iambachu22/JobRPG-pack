@@ -137,8 +137,8 @@ public class MapGenerator extends ChunkGenerator {
     @Override public boolean shouldGenerateSurface() { return false; }
     @Override public boolean shouldGenerateCaves() { return true; }
     @Override public boolean shouldGenerateDecorations() { return true; }
-    @Override public boolean shouldGenerateMobs() { return true; }
-    @Override public boolean shouldGenerateStructures() { return true; }
+    @Override public boolean shouldGenerateMobs() { return false; }        // 돼지·소·닭 등 동물 안 생김
+    @Override public boolean shouldGenerateStructures() { return false; }  // 바닐라 마을·약탈자 기지 안 생김
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(WorldInfo worldInfo) { return map; }

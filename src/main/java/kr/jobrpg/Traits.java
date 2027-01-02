@@ -99,6 +99,13 @@ public final class Traits {
                     t(Kind.LIFESTEAL, 1.0, 0.09, "밤의 수확", "주는 피해의 9% 추가 흡혈"),
                     t(Kind.BLOODMOON, 0.15, 0.8, "핏빛 달", "15% 확률로 주변 적 피를 빨아 회복"),
                     t(Kind.BLOODMOON, 0.3, 1.5, "종말", "30% 확률로 주변 적 피를 빨아 크게 회복")},
+            { // 장검 (검사)
+                    t(Kind.CRIT, 0.12, 0.5, "날카로움", "12% 확률로 피해 +50%"),
+                    t(Kind.DOUBLE, 0.18, 0.5, "연속 베기", "18% 확률로 한 번 더 벰"),
+                    t(Kind.BLEED, 0.25, 0.2, "바람가르기", "25% 확률로 출혈"),
+                    t(Kind.EXECUTE, 1.0, 0.8, "용살", "체력 30% 이하 적에게 피해 +80%"),
+                    t(Kind.STORM, 0.2, 1.0, "엑스칼리버", "20% 확률로 검기 폭풍이 주변 적을 벰"),
+                    t(Kind.STORM, 0.3, 1.5, "천공검", "30% 확률로 큰 검기 폭풍")},
     };
 
     public static Trait of(Items.WType t, int grade) {

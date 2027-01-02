@@ -97,6 +97,13 @@ public final class Sidebar {
         String nav = Nav.hudText(p, d);
         if (nav != null) { lines.add("   "); lines.add(cut(nav, 22)); }
         if (Wander.here() != null) lines.add("&d떠돌이 상인 방문 중!");
+        Party.P party = Party.of(p);
+        if (party != null) {
+            lines.add("     ");
+            lines.add("&a▶ 파티 " + party.members.size() + "명");
+            for (Player o : Party.online(party)) if (o != p)
+                lines.add(cut("&f" + o.getName(), 10) + " &c" + (int) o.getHealth() + "&8/" + (int) Fx.maxHp(o));
+        }
         lines.add("    ");
         lines.add("&8/메뉴 · /길찾기");
 

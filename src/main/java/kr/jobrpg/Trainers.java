@@ -44,6 +44,8 @@ public class Trainers implements InventoryHolder {
     static {
         add("warrior", "투사 가르딘", 0, -190, Material.STONE_BRICKS, Villager.Profession.WEAPONSMITH,
                 "\"전사는 맞으며 큰다. 몬스터 5마리를 망치질로 쓰러뜨리고 와라.\"", 5);
+        add("swordsman", "검객 카이", 230, 45, Material.POLISHED_DEEPSLATE, Villager.Profession.WEAPONSMITH,
+                "\"검은 거짓말을 하지 않는다. 몬스터 5마리를 베고 와라.\"", 5);
         add("lancer", "창술사 레온", 140, -150, Material.POLISHED_ANDESITE, Villager.Profession.FLETCHER,
                 "\"창끝은 거리를 지배한다. 몬스터 5마리를 처치해 봐라.\"", 5);
         add("tank", "수호기사 브람", 210, -40, Material.COBBLESTONE, Villager.Profession.ARMORER,

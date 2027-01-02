@@ -14,6 +14,12 @@ commands:
   지갑:
     description: 골드·영혼석 보기
     aliases: [wallet, money]
+  파티:
+    description: 파티 (/파티 초대·수락·나가기·목록·채팅)
+    aliases: [party, p]
+  결투:
+    description: 1대1 결투 (/결투 닉네임, /결투 수락)
+    aliases: [duel]
   송금:
     description: 골드 보내기 (/송금 닉네임 금액)
     aliases: [pay]

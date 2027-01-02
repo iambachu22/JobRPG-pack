@@ -171,6 +171,12 @@ public final class Quests {
             case "blacksmith" -> "&6&l대장장이 브론 &7[강화·장비·메인 퀘스트]";
             case "merchant" -> "&b&l상인 롤프 &7[상점·반복 의뢰]";
             case "board" -> "&8반복 의뢰 (서브 퀘스트)";
+            case "elder" -> "&e&l촌장 할란 &7[메인 퀘스트]";
+            case "dungeon" -> "&c&l던전 문지기 &7[던전]";
+            case "arena" -> "&4&l투기장 관리인 &7[PvP]";
+            case "gambler" -> "&6&l도박사 &7[장비 상자]";
+            case "alchemist" -> "&b&l연금술사 &7[물약·주문서]";
+            case "guard" -> "&7경비병";
             default -> "&7NPC";
         };
     }
@@ -179,6 +185,7 @@ public final class Quests {
         Villager npc = l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, type);
             v.setProfession(type.equals("blacksmith") ? Villager.Profession.WEAPONSMITH : Villager.Profession.CARTOGRAPHER);
+            v.setRotation(l.getYaw(), 0);
             v.setAI(false);
             v.setInvulnerable(true);
             v.setSilent(true);
@@ -241,6 +248,19 @@ public final class Quests {
             e.setCancelled(true);
             if (type.startsWith("trainer:")) { Trainers.open(e.getPlayer(), type.substring(8)); return; }
             if (type.equals("wander")) { Village.openWander(e.getPlayer()); return; }
+            switch (type) {
+                case "dungeon" -> { Dungeons.open(e.getPlayer()); return; }
+                case "arena" -> { Arena.open(e.getPlayer()); return; }
+                case "gambler" -> { Village.openGamblePublic(e.getPlayer()); return; }
+                case "alchemist" -> { Village.openAlchemyPublic(e.getPlayer()); return; }
+                case "guard" -> {
+                    String[] tips = {"마을 안으로는 몬스터가 못 들어와요.", "보스방 열쇠는 그 지역 몬스터가 가끔 떨어뜨려요.", "던전 열쇠는 상인이나 떠돌이 상인에게서 살 수 있어요.",
+                            "/파티 초대 닉네임 으로 친구와 함께 다니세요.", "/길찾기 로 보스방과 사냥터를 찾을 수 있어요."};
+                    e.getPlayer().sendMessage(C.t("&7[경비병] &f" + tips[java.util.concurrent.ThreadLocalRandom.current().nextInt(tips.length)]));
+                    return;
+                }
+                default -> {}
+            }
             String t = type.equals("master") ? "blacksmith" : type.equals("board") ? "merchant" : type;
             Village.open(e.getPlayer(), t);
         }

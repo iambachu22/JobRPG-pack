@@ -67,9 +67,13 @@ public final class JobRPG extends JavaPlugin {
         Mounts.start(this);
         getServer().getPluginManager().registerEvents(new Mounts.Listen(), this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
+        getServer().getPluginManager().registerEvents(new BossRooms.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Dungeons.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Arena.Listen(), this);
+        getServer().getScheduler().runTaskTimer(this, Dungeons::tick, 40, 20);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "파티", "결투", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }
@@ -176,6 +180,23 @@ public final class JobRPG extends JavaPlugin {
                 getLogger().info("NPC 를 새 모델로 바꿨습니다");
             }, 80L);
         }
+        NamespacedKey key5 = new NamespacedKey(this, "setup5");
+        if (!w.getPersistentDataContainer().has(key5, org.bukkit.persistence.PersistentDataType.BYTE)) {
+            final org.bukkit.World fw = w;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                org.bukkit.Location[] sp = VillageBuilder.buildExtra(fw);
+                for (int i = 0; i < sp.length; i++) {
+                    Quests.removeNpcNear(sp[i], 1.5);
+                    Quests.spawnNpc(sp[i], (String) VillageBuilder.EXTRA[i][0]);
+                }
+                VillageBuilder.stands(fw);   // 대장장이·상인 간판 새로 쓰기
+                BossRooms.buildAll(fw);
+                Arena.build(fw);
+                Dungeons.buildAll(fw);
+                fw.getPersistentDataContainer().set(key5, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                getLogger().info("새 마을 NPC·보스방·투기장·던전을 지었습니다");
+            }, 120L);
+        }
         NamespacedKey key3 = new NamespacedKey(this, "setup3");
         if (!w.getPersistentDataContainer().has(key3, org.bukkit.persistence.PersistentDataType.BYTE)) {
             final org.bukkit.World fw = w;
@@ -232,6 +253,8 @@ public final class JobRPG extends JavaPlugin {
             d.faith = y.getDouble("faith");
             d.gold = y.getLong("gold");
             d.souls = y.getLong("souls");
+            d.pvpWins = y.getInt("pvp-wins");
+            d.pvpLosses = y.getInt("pvp-losses");
             d.mainStep = y.getInt("main.step");
             d.mainProg = y.getInt("main.prog");
             d.jobQuest = y.getString("job-quest.line");
@@ -270,6 +293,8 @@ public final class JobRPG extends JavaPlugin {
         y.set("faith", d.faith);
         y.set("gold", d.gold);
         y.set("souls", d.souls);
+        y.set("pvp-wins", d.pvpWins);
+        y.set("pvp-losses", d.pvpLosses);
         y.set("main.step", d.mainStep);
         y.set("main.prog", d.mainProg);
         y.set("job-quest.line", d.jobQuest);
@@ -334,7 +359,7 @@ public final class JobRPG extends JavaPlugin {
     public void apply(Player p) {
         PlayerData d = data(p);
         setBase(p, Attribute.MAX_HEALTH, stat(p, Stat.HP));
-        setBase(p, Attribute.MOVEMENT_SPEED, 0.1 * (1 + stat(p, Stat.SPEED) / 100.0));
+        setBase(p, Attribute.MOVEMENT_SPEED, 0.1 * (1 + stat(p, Stat.SPEED) / 100.0) * (Village.buff(d, "speed") ? 1.2 : 1.0));
         setBase(p, Attribute.ENTITY_INTERACTION_RANGE, "lancer".equals(Jobs.line(d)) ? 4.0 : 3.0);
         p.setHealthScaled(true);
         p.setHealthScale(20);
@@ -351,6 +376,7 @@ public final class JobRPG extends JavaPlugin {
     public void giveXp(Player p, double amount) {
         PlayerData d = data(p);
         if (d.level >= Jobs.MAX_LEVEL) return;
+        if (Village.buff(d, "exp")) amount *= 1.5;
         d.xp += amount;
         Fx.bar(p, "&b+" + C.num(amount) + " EXP");
         boolean up = false;
@@ -427,17 +453,31 @@ public final class JobRPG extends JavaPlugin {
             double[] eq = Items.equipBonus(p);
             int sig = java.util.Arrays.hashCode(eq);
             if (sig != d.equipSig) { d.equipSig = sig; d.equip = eq; d.equipTick = p.getWorld().getFullTime(); apply(p); }
+            boolean sb = Village.buff(d, "speed");
+            if (sb != d.speedBuffOn) { d.speedBuffOn = sb; apply(p); }
+            // 레벨이 모자라는 갑옷은 벗김
+            ItemStack[] arm = p.getInventory().getArmorContents();
+            boolean changed = false;
+            for (int ai = 0; ai < arm.length; ai++) {
+                ItemStack a = arm[ai];
+                if (a != null && Items.isGear(a) && !Items.isWeapon(a) && !Items.levelOk(p, a)) {
+                    p.getInventory().addItem(a).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+                    arm[ai] = null; changed = true;
+                    Fx.bar(p, "&c이 갑옷은 Lv." + Items.reqLevel(a) + " 부터 입을 수 있어요");
+                }
+            }
+            if (changed) p.getInventory().setArmorContents(arm);
             double maxMp = stat(p, Stat.MP);
             d.mana = Math.min(maxMp, d.mana + (2 + maxMp * 0.02) * 0.5);
             double regen = stat(p, Stat.REGEN) * 0.5;
             if (p.getHealth() < Fx.maxHp(p)) p.setHealth(Math.min(Fx.maxHp(p), p.getHealth() + regen));
             // 기도술사 신앙심
             if ("prayer".equals(Jobs.line(d))) {
-                double gain = 0.5;
+                double gain = 1.0;
                 double dx = p.getLocation().getX() - d.lastX, dz = p.getLocation().getZ() - d.lastZ;
                 boolean still = dx * dx + dz * dz < 0.01;
                 if (p.isSneaking() && still && !d.channeling) {
-                    gain = 6;
+                    gain = 9;
                     Fx.dust(p.getLocation().add(0, 2.2, 0), Color.fromRGB(255, 240, 180), 1f, 3, 0.25);
                 }
                 d.faith = Math.min(100, d.faith + gain);

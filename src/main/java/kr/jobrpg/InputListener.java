@@ -103,6 +103,7 @@ public class InputListener implements Listener {
     public void onHeld(PlayerItemHeldEvent e) {
         Player p = e.getPlayer();
         ItemStack it = p.getInventory().getItem(e.getNewSlot());
+        if (Items.isWeapon(it) && !Items.levelOk(p, it)) { Fx.bar(p, "&c이 무기는 Lv." + Items.reqLevel(it) + " 부터 쓸 수 있어요"); return; }
         if (Items.isWeapon(it) && !Items.canUse(p, it)) {
             Items.WType t = Items.wtype(it);
             Fx.bar(p, "&c" + Jobs.get(t.line).name() + " 전용 " + t.label + " &7- 들고 있어도 스탯·공격·스킬이 적용되지 않아요");

@@ -62,6 +62,17 @@ public class MobListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent e) {
         if (pl.mobs().isCustom(e.getEntity()) && e.getTarget() != null && !(e.getTarget() instanceof Player)) e.setCancelled(true);
+        // 마을 안 플레이어는 쫓지 않음
+        if (e.getTarget() instanceof Player tp && pl.mobs().isCustom(e.getEntity()) && MobManager.inVillage(tp.getLocation())) e.setCancelled(true);
+    }
+
+    /** 돼지·소·닭 같은 동물은 자연히 생기지 않음 (탈것 등 플러그인이 만든 건 허용) */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onAnimal(CreatureSpawnEvent e) {
+        if (!(e.getEntity() instanceof org.bukkit.entity.Animals)) return;
+        CreatureSpawnEvent.SpawnReason r = e.getSpawnReason();
+        if (r == CreatureSpawnEvent.SpawnReason.CUSTOM || r == CreatureSpawnEvent.SpawnReason.COMMAND || r == CreatureSpawnEvent.SpawnReason.SPAWNER_EGG) return;
+        e.setCancelled(true);
     }
 
     /** 모델이 몹에서 떨어지지 않게 */
@@ -94,18 +105,23 @@ public class MobListener implements Listener {
             double chance = d.chance() * (am.def.boss() ? 1.0 : 1.0);
             if (r.nextDouble() >= chance) continue;
             ItemStack it = new ItemStack(d.mat(), am.def.boss() ? 1 + r.nextInt(3) : 1);
-            if (d.name() != null) {
-                ItemMeta m = it.getItemMeta();
-                m.displayName(C.t(d.name()));
-                it.setItemMeta(m);
-            }
+            ItemMeta m = it.getItemMeta();
+            if (d.name() != null) m.displayName(C.t(d.name()));
+            m.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(pl, "loot"), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            it.setItemMeta(m);
             e.getDrops().add(it);
         }
         e.getDrops().addAll(Items.rollDrops(am.level, am.def.boss(), am.regionId));
+        // 봉인 열쇠 (보스방), 던전 열쇠
+        if (!am.def.boss() && BossRooms.ROOMS.containsKey(am.regionId) && r.nextDouble() < 0.015) e.getDrops().add(BossRooms.keyItem(am.regionId));
+        if (!am.def.boss() && r.nextDouble() < 0.004) e.getDrops().add(Dungeons.keyItem(am.level >= 60 ? 2 : am.level >= 30 ? 1 : 0));
+        Player lk = ent.getKiller();
+        if (lk != null && Village.buff(pl.data(lk), "luck") && r.nextBoolean()) e.getDrops().addAll(Items.rollDrops(am.level, am.def.boss(), am.regionId));
         Fx.particle(ent.getLocation().add(0, ent.getHeight() / 2, 0), Particle.POOF, 20, 0.4, 0.05);
         Player killer = ent.getKiller();
         if (killer != null) {
             pl.giveXp(killer, am.xp);
+            Party.shareXp(killer, am.xp);
             long g = Math.round((2 + am.level * 1.5) * (0.8 + r.nextDouble() * 0.4) * (am.def.boss() ? 15 : 1));
             pl.data(killer).gold += g;
             long soul = am.def.boss() ? 5 + r.nextInt(6) + am.level / 10 : (am.level >= 20 && r.nextDouble() < 0.02 + am.level * 0.0003 ? 1 : 0);
@@ -126,6 +142,7 @@ public class MobListener implements Listener {
         for (Entity en : e.getEntities()) {
             if (en instanceof Item) continue;
             if (pl.mobs().isModel(en) || (pl.mobs().isCustom(en) && pl.mobs().get(en) == null)) en.remove();
+            else if (en instanceof org.bukkit.entity.Animals && en.getPersistentDataContainer().getKeys().isEmpty() && en.getCustomName() == null) en.remove();
         }
     }
 }

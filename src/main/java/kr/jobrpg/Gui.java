@@ -83,6 +83,7 @@ public class Gui implements InventoryHolder {
             case "vampire" -> Material.REDSTONE;
             case "tank" -> Material.SHIELD;
             case "warrior" -> Material.MACE;
+            case "swordsman" -> Material.DIAMOND_SWORD;
             case "assassin" -> Material.IRON_SWORD;
             case "archer" -> Material.BOW;
             case "sniper" -> Material.CROSSBOW;
@@ -444,6 +445,7 @@ public class Gui implements InventoryHolder {
                 g.inv.setItem(11, C.item(Material.PAPER, "&f+" + enh + " → +" + (enh + 1), List.of(
                         "&7성공 확률 &e" + Items.rate(enh) + "%",
                         "&7필요: " + Items.STONE_NAME[tier] + " " + need + "개 " + (have >= need ? "&a(보유 " + have + ")" : "&c(보유 " + have + ")"),
+                        "&7비용: &6" + Items.enhanceCost(hand) + "G &8(보유 " + JobRPG.get().data(p).gold + "G)",
                         Items.failText(enh))));
                 g.put(15, C.item(have >= need ? Material.ANVIL : Material.CHIPPED_ANVIL, have >= need ? "&a&l강화하기" : "&c강화석 부족",
                         List.of("&7클릭하면 강화석이 소모됩니다")), "do");

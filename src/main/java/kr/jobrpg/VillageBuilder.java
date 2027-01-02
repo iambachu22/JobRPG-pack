@@ -97,6 +97,46 @@ public final class VillageBuilder {
         return stands(w);
     }
 
+    /** 추가 NPC: 종류 → (x, z, 바라보는 방향 yaw, 표시 블록, 간판 글) */
+    public static final Object[][] EXTRA = {
+            {"elder", 0, -11, 0f, Material.GOLD_BLOCK, new String[]{"&e&l촌장", "메인 퀘스트", "마을 안내", "우클릭"}},
+            {"dungeon", -11, 0, -90f, Material.CRYING_OBSIDIAN, new String[]{"&c&l던전 문지기", "열쇠로 입장", "파티 가능", "우클릭"}},
+            {"arena", 11, 0, 90f, Material.REDSTONE_BLOCK, new String[]{"&4&l투기장", "PvP · 결투", "", "우클릭"}},
+            {"gambler", -8, 8, -135f, Material.EMERALD_BLOCK, new String[]{"&6&l도박사", "장비 상자", "", "우클릭"}},
+            {"alchemist", 8, 8, 135f, Material.AMETHYST_BLOCK, new String[]{"&b&l연금술사", "물약·주문서", "스탯 초기화", "우클릭"}},
+            {"guard", 4, -46, 180f, null, null}, {"guard", -4, 46, 0f, null, null}, {"guard", 46, 4, -90f, null, null}, {"guard", -46, -4, 90f, null, null}};
+
+    /** 추가 NPC 단 짓고 위치 돌려주기 */
+    public static Location[] buildExtra(World w) {
+        int Y = MapGenerator.VILLAGE_Y;
+        Location[] out = new Location[EXTRA.length];
+        for (int i = 0; i < EXTRA.length; i++) {
+            Object[] e = EXTRA[i];
+            int x = (int) e[1], z = (int) e[2];
+            float yaw = (float) e[3];
+            if (e[4] != null) {
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(w, x + dx, Y, z + dz, Material.SMOOTH_STONE);
+                set(w, x, Y, z, (Material) e[4]);
+                int sx = x, sz = z;
+                BlockFace face = BlockFace.SOUTH;
+                if (yaw == -90f) { sx = x + 2; face = BlockFace.EAST; }
+                else if (yaw == 90f) { sx = x - 2; face = BlockFace.WEST; }
+                else if (yaw == 0f) { sz = z + 2; }
+                else { sz = z - 2; face = BlockFace.NORTH; }
+                sign(w, sx, Y + 1, sz, face, (String[]) e[5]);
+            }
+            Location l = new Location(w, x + 0.5, Y + 1, z + 0.5);
+            l.setYaw(yaw);
+            out[i] = l;
+        }
+        return out;
+    }
+
+    public static Location spot(World w, String type) {
+        for (Object[] e : EXTRA) if (e[0].equals(type)) return new Location(w, (int) e[1] + 0.5, MapGenerator.VILLAGE_Y + 1, (int) e[2] + 0.5);
+        return null;
+    }
+
     /** 대장장이·상인 서 있는 곳 (짓지 않고 위치만) */
     public static Location[] standSpots(World w) {
         int Y = MapGenerator.VILLAGE_Y;
@@ -106,8 +146,8 @@ public final class VillageBuilder {
     /** NPC 자리: 분수 북쪽 양옆, 작은 단 + 간판. [0]=대장장이 [1]=상인 */
     public static Location[] stands(World w) {
         int Y = MapGenerator.VILLAGE_Y;
-        Location smith = stand(w, -7, Y, -9, Material.ANVIL, new String[]{"&6&l대장장이", "강화·장비", "메인 퀘스트", "우클릭"});
-        Location shop = stand(w, 7, Y, -9, Material.EMERALD_BLOCK, new String[]{"&b&l상인", "상점·판매", "반복 의뢰", "우클릭"});
+        Location smith = stand(w, -7, Y, -9, Material.ANVIL, new String[]{"&6&l대장장이", "강화·장비", "신화 제작", "우클릭"});
+        Location shop = stand(w, 7, Y, -9, Material.EMERALD_BLOCK, new String[]{"&b&l상인", "상점·판매", "탈것·의뢰", "우클릭"});
         return new Location[]{smith, shop};
     }
 

@@ -11,6 +11,8 @@ public class ActiveMob {
     public final int level;
     public final LivingEntity entity;
     public ItemDisplay display;
+    /** 머리 위 이름표 (레벨·이름·체력) */
+    public org.bukkit.entity.TextDisplay label;
     public final double atk, armor, mr, maxHp, xp;
     public final float modelScale;
     public final String regionId;

@@ -60,7 +60,7 @@ public final class Fx {
     /** 기도 위력: 주문력/물리피해와 무관. 레벨 + 체력재생(은총)에 비례 */
     public static double pw(Player p) {
         PlayerData d = pl().data(p);
-        return 10 + d.level * 1.5 + pl().stat(p, Stat.REGEN) * 4;
+        return (10 + d.level * 1.5 + pl().stat(p, Stat.REGEN) * 4) * 1.2;
     }
 
     // ------------------------------------------------------------ 피해/회복
@@ -85,11 +85,20 @@ public final class Fx {
         return mk.owner.equals(src.getUniqueId()) ? mk.mult : 1 + (mk.mult - 1) / 2;
     }
 
+    /** 직업 보정 (약했던 직업 강화) */
+    public static double jobBuff(Player p) {
+        return switch (String.valueOf(Jobs.line(pl().data(p)))) {
+            case "prayer" -> 1.3;
+            case "sniper", "archer" -> 1.25;
+            default -> 1.0;
+        } * (Village.buff(pl().data(p), "power") ? 1.2 : 1.0);
+    }
+
     /** 스킬 피해. amount 는 감소 전 수치 */
     public static void damage(Player src, LivingEntity t, double amount, DmgType type) {
         if (t == null || t == src || !t.isValid() || t.isDead()) return;
-        if (t instanceof Player && !pl().pvp()) return;
-        double fin = reduce(t, amount, type) * markMult(src, t) * (pl().data(src).powerUntil > now() ? 1.3 : 1.0);
+        if (t instanceof Player tp && !Arena.allowed(src, tp)) return;
+        double fin = reduce(t, amount, type) * markMult(src, t) * (pl().data(src).powerUntil > now() ? 1.3 : 1.0) * jobBuff(src);
         t.setNoDamageTicks(0);
         GUARD = true;
         try {
@@ -152,7 +161,7 @@ public final class Fx {
         if (!(e instanceof LivingEntity le) || e == src || !le.isValid() || le.isDead()) return false;
         if (e instanceof ArmorStand) return false;
         if (e instanceof Player op) {
-            return pl().pvp() && (op.getGameMode() == GameMode.SURVIVAL || op.getGameMode() == GameMode.ADVENTURE);
+            return Arena.allowed(src, op) && (op.getGameMode() == GameMode.SURVIVAL || op.getGameMode() == GameMode.ADVENTURE);
         }
         return pl().mobs().isCustom(e) || e instanceof Enemy;
     }

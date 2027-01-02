@@ -52,7 +52,7 @@ public class Village implements InventoryHolder {
     }
 
     static {
-        m("마을의 새 얼굴", "마을 대장장이에게 인사하자. 모험가라면 누구나 대장장이부터 찾는다.", "blacksmith", Kind.TALK, null, 0, 1, 1,
+        m("마을의 새 얼굴", "광장 북쪽의 촌장 할란에게 인사하자. 마을의 모든 일은 촌장이 맡고 있다.", "elder", Kind.TALK, null, 0, 1, 1,
                 30, 50, 0, 0, null, -1, -1, 0);
         m("나의 길", "대장장이: \"무기를 만들어 주려면 네 직업부터 알아야지. 마을 밖 곳곳에 직업 스승들이 있다. 찾아가서 시험을 통과해!\" (/직업, /길찾기)", "blacksmith", Kind.JOB, null, 0, 1, 1,
                 60, 100, 0, 0, null, -1, 0, 0);
@@ -129,7 +129,9 @@ public class Village implements InventoryHolder {
         return r == null ? id : C.strip(r.name());
     }
 
-    public static String npcShort(String npc) { return npc.equals("blacksmith") ? "&6대장장이" : "&b상인"; }
+    public static String npcShort(String npc) {
+        return switch (npc) { case "elder" -> "&e촌장"; case "blacksmith" -> "&6대장장이"; default -> "&b상인"; };
+    }
 
     public static String reward(Main q, PlayerData d) {
         StringBuilder b = new StringBuilder("&b경험치 " + C.num(q.xp()));
@@ -241,15 +243,14 @@ public class Village implements InventoryHolder {
 
     /** 전리품 판매가 */
     public static int sellPrice(ItemStack it) {
-        if (it == null) return 0;
-        if (Items.isGear(it)) {
+        if (it == null || !it.hasItemMeta()) return 0;
+        var pc = it.getItemMeta().getPersistentDataContainer();
+        if (Items.isWeapon(it) || "armor".equals(pc.get(key("gear"), PersistentDataType.STRING))) {
             int g = Items.intTag(it, "grade"), e = Items.intTag(it, "enh"), lv = Items.intTag(it, "ilv");
             int[] base = {15, 50, 180, 700, 2500, 9000};
             return (int) (base[Math.max(0, Math.min(5, g))] * (1 + lv * 0.04) * (1 + e * 0.25)) * it.getAmount();
         }
-        if (it.hasItemMeta() && it.getItemMeta().hasDisplayName() && !Items.isGear(it) && Items.stoneTier(it) == 0
-                && !it.getItemMeta().getPersistentDataContainer().has(key("consum"), PersistentDataType.STRING))
-            return 5 * it.getAmount();   // 몬스터 전리품(이름 붙은 재료)
+        if (pc.has(key("loot"), PersistentDataType.BYTE)) return 5 * it.getAmount();   // 몬스터 전리품만
         return 0;
     }
 
@@ -277,6 +278,7 @@ public class Village implements InventoryHolder {
         l.add(new Ware(Items.stone(1, 1), 200));
         l.add(new Ware(Items.stone(2, 1), 1500));
         l.add(new Ware(Items.stone(3, 1), 12000));
+        for (int i = 0; i < Dungeons.ALL.size(); i++) l.add(new Ware(Dungeons.keyItem(i), Dungeons.ALL.get(i).keyGold()));
         return l;
     }
 
@@ -309,18 +311,19 @@ public class Village implements InventoryHolder {
         Main q = current(d);
         // 말 걸기 퀘스트는 바로 보고
         if (q != null && q.npc().equals(npc) && q.kind() == Kind.TALK && d.level >= q.minLevel()) { report(p, npc); }
+        if (npc.equals("elder")) { openElder(p); return; }
         boolean smith = npc.equals("blacksmith");
         Village v = new Village(npc);
         v.inv = Bukkit.createInventory(v, 27, C.t(smith ? "&8⚒ 대장장이 브론" : "&8✦ 상인 롤프"));
         for (int i = 0; i < 27; i++) v.inv.setItem(i, pane());
         v.inv.setItem(4, C.item(Material.GOLD_NUGGET, "&6내 골드: &e" + d.gold + "G", List.of("&7몬스터를 잡거나 전리품을 팔면 모여요")));
-        // 메인 퀘스트
-        ItemStack mi = mainIcon(p, d);
-        if (q != null && !q.npc().equals(npc)) {
-            List<String> l = List.of("&7지금 메인 퀘스트는 " + npcShort(q.npc()) + "&7 담당이에요", "&f" + q.title() + " &7- " + C.strip(progress(p, d)));
-            mi = C.item(Material.BOOK, "&7[메인 퀘스트]", l);
+        if (q != null) {
+            v.inv.setItem(10, C.item(Material.BOOK, "&7[메인 퀘스트]", List.of("&7메인 퀘스트는 광장 북쪽 &e촌장&7이 줘요", "&f" + q.title() + " &7- " + C.strip(progress(p, d)))));
         }
-        v.inv.setItem(10, mi); v.act.put(10, "main");
+        if (!smith) {
+            v.inv.setItem(20, C.item(Material.HOPPER, "&e&l장비·전리품 팔기", List.of("&7판매 상자에 넣고 닫으면 팔려요", "&7무기·갑옷·몬스터 재료", "", "&e클릭")));
+            v.act.put(20, "sellbox");
+        }
         if (smith) {
             v.inv.setItem(12, C.item(Material.ANVIL, "&e&l강화", List.of("&7손에 든 장비를 강화석으로 강화", "&8+0→+5 강화석 · +5→+10 상급 · +10→+15 전설")));
             v.act.put(12, "enhance");
@@ -343,7 +346,138 @@ public class Village implements InventoryHolder {
         p.openInventory(v.inv);
     }
 
+    // ============================================================ 촌장 (메인 퀘스트)
+    private static void openElder(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        Village v = new Village("elder");
+        v.inv = Bukkit.createInventory(v, 27, C.t("&8촌장 할란 — 메인 퀘스트"));
+        for (int i = 0; i < 27; i++) v.inv.setItem(i, pane());
+        v.inv.setItem(13, mainIcon(p, d)); v.act.put(13, "main");
+        v.inv.setItem(11, C.item(Material.FILLED_MAP, "&a&l마을 안내", List.of("&6대장장이 &7강화·장비·신화 제작", "&b상인 &7상점·판매·탈것·반복 의뢰",
+                "&c던전 문지기 &7던전 입장", "&6도박사 &7장비 상자", "&b연금술사 &7물약·주문서", "&4투기장 관리인 &7PvP")));
+        v.inv.setItem(15, C.item(Material.COMPASS, "&b&l메인 퀘스트 길찾기", List.of("&7목적지로 안내해요", "", "&e클릭"))); v.act.put(15, "nav");
+        p.openInventory(v.inv);
+    }
+
+    // ============================================================ 판매 상자
+    private static void openSellBox(Player p) {
+        Village v = new Village("sellbox");
+        v.inv = Bukkit.createInventory(v, 36, C.t("&8판매 상자 — 팔 물건을 넣고 닫으세요"));
+        p.openInventory(v.inv);
+    }
+
+    private static void closeSellBox(Player p, Inventory inv) {
+        PlayerData d = JobRPG.get().data(p);
+        int total = 0, n = 0;
+        for (ItemStack it : inv.getContents()) {
+            if (it == null || it.getType() == Material.AIR) continue;
+            int pr = sellPrice(it);
+            if (pr > 0) { total += pr; n++; }
+            else p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+        }
+        inv.clear();
+        if (total > 0) {
+            d.gold += total;
+            p.sendMessage(C.t("&6[판매] &f" + n + "가지 &7→ &6+" + String.format("%,d", total) + "G &7(보유 " + String.format("%,d", d.gold) + "G)"));
+            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
+        }
+    }
+
+    // ============================================================ 도박사: 장비 상자
+    private static final int[] BOX_PRICE = {800, 4000, 20000};
+    private static final String[] BOX_NAME = {"&f낡은 장비 상자", "&9빛나는 장비 상자", "&6전설의 장비 상자"};
+
+    private static void openGamble(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        Village v = new Village("gamble");
+        v.inv = Bukkit.createInventory(v, 27, C.t("&8도박사 — 장비 상자 &7(" + d.gold + "G)"));
+        for (int i = 0; i < 27; i++) v.inv.setItem(i, pane());
+        String[][] odds = {{"&f일반 60%", "&a고급 30%", "&9희귀 10%"}, {"&a고급 50%", "&9희귀 38%", "&5영웅 12%"}, {"&9희귀 45%", "&5영웅 40%", "&6전설 14%", "&c신화 1%"}};
+        Material[] ic = {Material.CHEST, Material.ENDER_CHEST, Material.SHULKER_BOX};
+        for (int i = 0; i < 3; i++) {
+            List<String> l = new ArrayList<>(List.of("&7무작위 무기 또는 갑옷 1개 (내 레벨 기준)", ""));
+            for (String o : odds[i]) l.add(o);
+            l.add(""); l.add((d.gold >= BOX_PRICE[i] ? "&6" : "&c") + "가격: " + BOX_PRICE[i] + "G"); l.add("&e클릭: 열기");
+            v.inv.setItem(11 + i * 2, C.item(ic[i], BOX_NAME[i], l));
+            v.act.put(11 + i * 2, "box:" + i);
+        }
+        p.openInventory(v.inv);
+    }
+
+    private static void openBox(Player p, int tier) {
+        PlayerData d = JobRPG.get().data(p);
+        if (d.gold < BOX_PRICE[tier]) { Fx.bar(p, "&c골드가 부족해요"); return; }
+        d.gold -= BOX_PRICE[tier];
+        double r = java.util.concurrent.ThreadLocalRandom.current().nextDouble() * 100;
+        int g = switch (tier) {
+            case 0 -> r < 60 ? 0 : r < 90 ? 1 : 2;
+            case 1 -> r < 50 ? 1 : r < 88 ? 2 : 3;
+            default -> r < 45 ? 2 : r < 85 ? 3 : r < 99 ? 4 : 5;
+        };
+        int lv = Math.max(1, d.level);
+        java.util.concurrent.ThreadLocalRandom rr = java.util.concurrent.ThreadLocalRandom.current();
+        ItemStack it;
+        if (rr.nextBoolean()) {
+            Items.WType t = Items.WType.ofLine(Jobs.line(d));
+            if (t == null || rr.nextDouble() < 0.3) t = Items.WType.values()[rr.nextInt(Items.WType.values().length)];
+            it = Items.weapon(t, g, lv);
+        } else it = Items.armor(Items.Slot.values()[rr.nextInt(4)], g, lv);
+        p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+        p.playSound(p.getLocation(), g >= 4 ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_CHEST_OPEN, 1f, 1.2f);
+        Fx.particle(p.getLocation().add(0, 1.5, 0), g >= 3 ? Particle.TOTEM_OF_UNDYING : Particle.HAPPY_VILLAGER, 20, 0.5, 0.1);
+        p.sendMessage(C.t("&6[장비 상자] " + Items.GRADE_COLOR[g] + Items.GRADE[g] + " &f장비가 나왔어요! &7" + C.plain(it.getItemMeta().displayName())));
+        if (g >= 4) Bukkit.broadcast(C.t("&6[장비 상자] &f" + p.getName() + " &7님이 " + Items.GRADE_COLOR[g] + Items.GRADE[g] + " 장비&7를 뽑았어요!"));
+    }
+
+    // ============================================================ 연금술사: 물약·주문서
+    record Buff(String id, String name, String desc, int price, int minutes, Material icon) {}
+    static final List<Buff> BUFFS = List.of(
+            new Buff("power", "&c힘의 물약", "주는 피해 +20%", 1500, 10, Material.BLAZE_POWDER),
+            new Buff("guard", "&9수호의 물약", "받는 피해 -15%", 1500, 10, Material.IRON_NUGGET),
+            new Buff("exp", "&a지식의 주문서", "얻는 경험치 +50%", 3000, 30, Material.EXPERIENCE_BOTTLE),
+            new Buff("luck", "&e행운의 주문서", "장비·강화석 드롭 +50%", 3000, 30, Material.RABBIT_FOOT),
+            new Buff("speed", "&f바람의 물약", "이동속도 +20%", 800, 10, Material.FEATHER));
+
+    public static boolean buff(PlayerData d, String id) { return d.buffs.getOrDefault(id, 0L) > System.currentTimeMillis(); }
+
+    private static void openAlchemy(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        Village v = new Village("alchemy");
+        v.inv = Bukkit.createInventory(v, 27, C.t("&8연금술사 — 물약·주문서 &7(" + d.gold + "G)"));
+        for (int i = 0; i < 27; i++) v.inv.setItem(i, pane());
+        for (int i = 0; i < BUFFS.size(); i++) {
+            Buff b = BUFFS.get(i);
+            long left = d.buffs.getOrDefault(b.id(), 0L) - System.currentTimeMillis();
+            v.inv.setItem(10 + i, C.item(b.icon(), b.name(), List.of("&7" + b.desc() + " &8(" + b.minutes() + "분)",
+                    left > 0 ? "&a남은 시간 " + (left / 60000 + 1) + "분 (사면 시간 추가)" : "&8효과 없음", "",
+                    (d.gold >= b.price() ? "&6" : "&c") + "가격: " + b.price() + "G", "&e클릭: 사서 바로 사용")));
+            v.act.put(10 + i, "buff:" + b.id());
+        }
+        int cost = Math.max(500, d.level * 200);
+        v.inv.setItem(16, C.item(Material.ENCHANTED_BOOK, "&d&l스탯 초기화 주문서", List.of("&7투자한 스탯 포인트를 모두 돌려받아요", "",
+                (d.gold >= cost ? "&6" : "&c") + "가격: " + cost + "G &8(레벨 x200)", "&e클릭: 사용")));
+        v.act.put(16, "statreset");
+        p.openInventory(v.inv);
+    }
+
+    private static void buyBuff(Player p, String id) {
+        PlayerData d = JobRPG.get().data(p);
+        Buff b = null;
+        for (Buff x : BUFFS) if (x.id().equals(id)) b = x;
+        if (b == null) return;
+        if (d.gold < b.price()) { Fx.bar(p, "&c골드가 부족해요"); return; }
+        d.gold -= b.price();
+        long base = Math.max(System.currentTimeMillis(), d.buffs.getOrDefault(id, 0L));
+        d.buffs.put(id, base + b.minutes() * 60_000L);
+        if (id.equals("speed")) JobRPG.get().apply(p);
+        p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 1f);
+        p.sendMessage(C.t("&b[연금술사] " + b.name() + " &7효과: " + b.desc() + " (" + b.minutes() + "분)"));
+    }
+
     /** 떠돌이 상인 창 */
+    public static void openGamblePublic(Player p) { openGamble(p); }
+    public static void openAlchemyPublic(Player p) { openAlchemy(p); }
+
     public static void openWander(Player p) {
         if (Wander.here() == null) { Fx.bar(p, "&7떠돌이 상인이 떠났어요"); return; }
         openShop(p, false, true);
@@ -384,7 +518,7 @@ public class Village implements InventoryHolder {
                 : smith ? "&8⚒ 장비 구매 &7(내 골드 " + d.gold + "G)" : "&8✦ 상점 &7(내 골드 " + d.gold + "G)"));
         for (int i = 0; i < 36; i++) v.inv.setItem(i, pane());
         List<Ware> ws = wander ? Wander.STOCK : smith ? smithWares(p, d) : merchantWares();
-        int[] pos = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
+        int[] pos = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 32, 33, 34};
         for (int i = 0; i < ws.size() && i < pos.length; i++) {
             Ware w = ws.get(i);
             ItemStack show = w.item().clone();
@@ -422,6 +556,7 @@ public class Village implements InventoryHolder {
         @EventHandler
         public void onClick(InventoryClickEvent e) {
             if (!(e.getInventory().getHolder() instanceof Village v)) return;
+            if (v.kind.equals("sellbox")) return;   // 판매 상자는 자유롭게 넣고 빼기
             e.setCancelled(true);
             if (!(e.getWhoClicked() instanceof Player p)) return;
             PlayerData d = JobRPG.get().data(p);
@@ -478,6 +613,26 @@ public class Village implements InventoryHolder {
             }
             String a = v.act.get(slot);
             if (a == null) return;
+            if (a.startsWith("box:")) { openBox(p, Integer.parseInt(a.substring(4))); openGamble(p); return; }
+            if (a.startsWith("buff:")) { buyBuff(p, a.substring(5)); openAlchemy(p); return; }
+            if (a.equals("statreset")) {
+                int cost = Math.max(500, d.level * 200);
+                if (d.gold < cost) { Fx.bar(p, "&c골드가 부족해요"); return; }
+                int sum = 0;
+                for (int i = 0; i < d.alloc.length; i++) { sum += d.alloc[i]; d.alloc[i] = 0; }
+                d.gold -= cost;
+                d.points += sum;
+                JobRPG.get().apply(p);
+                p.sendMessage(C.t("&d[스탯 초기화] &f스탯 포인트 " + sum + "개를 돌려받았어요 &7(/스탯)"));
+                openAlchemy(p);
+                return;
+            }
+            if (a.equals("sellbox")) { openSellBox(p); return; }
+            if (v.kind.equals("elder")) {
+                if (a.equals("main")) { report(p, "elder"); openElder(p); }
+                else if (a.equals("nav")) Nav.open(p);
+                return;
+            }
             boolean smith = v.kind.equals("blacksmith");
             switch (a) {
                 case "main" -> { report(p, smith ? "blacksmith" : "merchant"); open(p, v.kind); }
@@ -501,7 +656,13 @@ public class Village implements InventoryHolder {
 
         @EventHandler
         public void onDrag(InventoryDragEvent e) {
-            if (e.getInventory().getHolder() instanceof Village) e.setCancelled(true);
+            if (e.getInventory().getHolder() instanceof Village v && !v.kind.equals("sellbox")) e.setCancelled(true);
+        }
+
+        @EventHandler
+        public void onClose(org.bukkit.event.inventory.InventoryCloseEvent e) {
+            if (e.getInventory().getHolder() instanceof Village v && v.kind.equals("sellbox") && e.getPlayer() instanceof Player p)
+                closeSellBox(p, e.getInventory());
         }
 
         /** 배고픔 없음 (배고픔 칸은 숨김) */

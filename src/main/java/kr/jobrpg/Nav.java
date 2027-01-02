@@ -110,8 +110,10 @@ public class Nav implements InventoryHolder {
         }
         out.add(new Dest("&a시작 마을", Material.BELL, new Location(w, 0.5, vy, 7.5), List.of("&7분수 광장")));
         Location[] st = VillageBuilder.standSpots(w);
-        out.add(new Dest("&6대장장이", Material.ANVIL, st[0], List.of("&7강화·장비·메인 퀘스트")));
-        out.add(new Dest("&b상인", Material.EMERALD, st[1], List.of("&7상점·반복 의뢰")));
+        out.add(new Dest("&6대장장이", Material.ANVIL, st[0], List.of("&7강화·장비·신화 제작")));
+        out.add(new Dest("&b상인", Material.EMERALD, st[1], List.of("&7상점·판매·탈것·반복 의뢰")));
+        out.add(new Dest("&e촌장", Material.GOLD_BLOCK, VillageBuilder.spot(w, "elder"), List.of("&7메인 퀘스트")));
+        out.add(new Dest("&c던전 문지기", Material.CRYING_OBSIDIAN, VillageBuilder.spot(w, "dungeon"), List.of("&7던전 입장")));
         if (Wander.here() != null) out.add(new Dest("&d떠돌이 상인", Material.CHEST, Wander.here(), List.of("&7" + Wander.leftText())));
         // 직업 스승
         if (d.job == null) {
@@ -125,6 +127,15 @@ public class Nav implements InventoryHolder {
             Trainers.Trainer t = r == null ? null : Trainers.ALL.get(r.line());
             if (t != null) out.add(new Dest("&e나의 스승 " + t.name(), Gui.jobIcon(r), Trainers.location(w, t), List.of("&7전직 상담")));
         }
+        // 보스방
+        for (BossRooms.Room rm : BossRooms.ROOMS.values()) {
+            MobManager.RegionDef reg = pl.mobs().regions.get(rm.region());
+            if (reg == null) continue;
+            MobManager.MobDef boss = reg.boss() == null ? null : pl.mobs().mobs.get(reg.boss());
+            out.add(new Dest("&4보스방 &f" + C.strip(reg.name()), Material.TRIAL_KEY, BossRooms.location(w, rm.region()),
+                    List.of("&7보스: " + (boss == null ? "?" : boss.display()) + " &7Lv." + reg.max(), "&7봉인 열쇠를 들고 제단 우클릭")));
+        }
+        out.add(new Dest("&4투기장", Material.IRON_SWORD, Arena.center(w), List.of("&7PvP 경기장")));
         // 사냥터 입구
         for (MobManager.RegionDef reg : pl.mobs().regions.values()) {
             int[] e = pl.worldMap() == null ? null : pl.worldMap().entrance(reg.id());
@@ -139,9 +150,10 @@ public class Nav implements InventoryHolder {
     /** 메인 퀘스트 목적지: 보고할 NPC(조건 달성 시) 또는 사냥터 */
     private static Location questTarget(Player p, PlayerData d, Village.Main q, World w) {
         Location[] st = VillageBuilder.standSpots(w);
-        Location npc = q.npc().equals("blacksmith") ? st[0] : st[1];
+        Location npc = q.npc().equals("elder") ? VillageBuilder.spot(w, "elder") : q.npc().equals("blacksmith") ? st[0] : st[1];
         if (Village.ready(p, d) || q.kind() == Village.Kind.TALK) return npc;
         if (q.kind() == Village.Kind.JOB) return null;
+        if (q.kind() == Village.Kind.BOSS && q.region() != null) return BossRooms.location(w, q.region());
         if (q.region() != null && JobRPG.get().worldMap() != null) {
             int[] e = JobRPG.get().worldMap().entrance(q.region());
             if (e != null) return new Location(w, e[0] + 0.5, w.getHighestBlockYAt(e[0], e[1]) + 1, e[1] + 0.5);
@@ -162,10 +174,9 @@ public class Nav implements InventoryHolder {
         g.inv = Bukkit.createInventory(g, 54, C.t("&8길찾기 — 어디로 갈까요?"));
         for (int i = 0; i < 54; i++) g.inv.setItem(i, C.item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of()));
         List<Dest> ds = destinations(p);
-        int slot = 10;
+        int slot = 0;
         for (Dest de : ds) {
-            while (slot % 9 == 0 || slot % 9 == 8) slot++;
-            if (slot >= 44) break;
+            if (slot >= 45) break;
             List<String> l = new ArrayList<>(de.lore());
             Location pl = p.getLocation();
             if (de.loc().getWorld() == pl.getWorld())

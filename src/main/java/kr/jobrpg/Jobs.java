@@ -187,6 +187,22 @@ public final class Jobs {
         add("mage_time", "시공술사", "mage", 3, "mage_frost", DmgType.MAGIC, null, 28, 0, 6, 20, 0.5,
                 "시간을 멈추고 공간을 접는다");
 
+        // ================= 검사 (물리, 장검 · 빠른 베기와 반격) =================
+        add("swordsman", "검사", "swordsman", 1, null, DmgType.PHYSICAL, Material.IRON_SWORD, 0, 7, 7, 9, 0.3,
+                "장검으로 빠르게 베고 받아친다. 균형 잡힌 근접 직업");
+        add("swordsman_saint", "검성", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 13, 9, 14, 0.3,
+                "검 하나로 모든 것을 베는 정통 검술");
+        add("swordsman_god", "검신", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 21, 11, 20, 0.4,
+                "검의 경지에 오른 자. 베기마다 검기가 날아간다");
+        add("swordsman_iai", "발도술사", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 25, 8, 16, 0.3,
+                "칼집에서 뽑는 한순간에 모든 것을 끝낸다");
+        add("swordsman_magic", "마검사", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 11, 7, 18, 0.4,
+                "검에 기운을 실어 날린다");
+        add("swordsman_dark", "어둠의 마검사", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 19, 7, 24, 0.4,
+                "어둠을 두른 검, 베면 생명을 빼앗는다");
+        add("swordsman_rune", "룬 나이트", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 17, 7, 36, 0.6,
+                "검에 룬을 새겨 공격과 방어를 함께 올린다");
+
         // ================= 전사 (물리, 양손 망치 · 강인함과 광역) =================
         add("warrior", "전사", "warrior", 1, null, DmgType.PHYSICAL, Material.IRON_AXE, 0, 6, 0, 20, 0.4,
                 "거대한 망치로 땅을 내려찍고 함성으로 동료를 북돋는다");
@@ -212,7 +228,7 @@ public final class Jobs {
     }
 
     /** 직업 선택 화면에 보이는 순서 */
-    public static final List<String> ORDER = List.of("warrior", "lancer", "tank", "assassin", "vampire",
+    public static final List<String> ORDER = List.of("warrior", "swordsman", "lancer", "tank", "assassin", "vampire",
             "archer", "sniper", "mage", "cleric", "prayer");
 
     public static List<JobDef> roots() {

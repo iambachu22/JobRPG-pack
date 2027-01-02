@@ -109,6 +109,13 @@ public final class Wander {
         if (r.nextBoolean()) STOCK.add(new Village.Ware(Items.stone(3, 1), 9000));
         STOCK.add(new Village.Ware(Village.potion(true, 5), 120));
         STOCK.add(new Village.Ware(Village.potion(false, 5), 120));
+        // 던전 열쇠 (조금 싸게) + 가끔 봉인 열쇠
+        int kt = r.nextInt(Dungeons.ALL.size());
+        STOCK.add(new Village.Ware(Dungeons.keyItem(kt), (int) (Dungeons.ALL.get(kt).keyGold() * 0.8)));
+        if (r.nextDouble() < 0.5) {
+            java.util.List<String> regs = new java.util.ArrayList<>(BossRooms.ROOMS.keySet());
+            STOCK.add(new Village.Ware(BossRooms.keyItem(regs.get(r.nextInt(regs.size()))), 6000 + r.nextInt(6000)));
+        }
     }
 
     public static boolean isWander(Entity e) { return "wander".equals(Quests.npcType(e)); }

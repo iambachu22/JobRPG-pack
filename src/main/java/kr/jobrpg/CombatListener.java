@@ -39,7 +39,7 @@ public class CombatListener implements Listener {
         // PvP 설정
         Player attacker = damager instanceof Player p ? p
                 : damager instanceof Projectile pr && pr.getShooter() instanceof Player sp ? sp : null;
-        if (attacker != null && victim instanceof Player && victim != attacker && !pl.pvp()) { ev.setCancelled(true); return; }
+        if (attacker != null && victim instanceof Player vp && victim != attacker && !Arena.allowed(attacker, vp)) { ev.setCancelled(true); return; }
 
         if (Fx.GUARD) return;   // 스킬/패턴 피해는 이미 계산됨
 
@@ -51,6 +51,7 @@ public class CombatListener implements Listener {
                 if (Items.isVanillaWeapon(hand) || (Items.isWeapon(hand) && !Items.canUse(attacker, hand))) {
                     ev.setCancelled(true);
                     Items.WType wt = Items.wtype(hand);
+                    if (wt != null && !Items.levelOk(attacker, hand)) { Fx.bar(attacker, "&c이 무기는 Lv." + Items.reqLevel(hand) + " 부터 쓸 수 있어요"); return; }
                     Fx.bar(attacker, wt == null ? "&c일반 무기는 쓸 수 없습니다. 몬스터가 떨어뜨린 직업 무기를 쓰세요"
                             : "&c" + Jobs.get(wt.line).name() + " 전용 " + wt.label + "입니다. 내 직업 무기만 쓸 수 있어요");
                     return;
@@ -88,6 +89,7 @@ public class CombatListener implements Listener {
                 }
             } else if (damager instanceof AbstractArrow arrow) {
                 dmg += ad * 1.2;
+                dmg *= Fx.jobBuff(attacker);
                 if ("sniper".equals(Jobs.line(d))) {
                     double headY = target.getLocation().getY() + target.getHeight() * 0.75;
                     if (arrow.getLocation().getY() >= headY) {
@@ -98,9 +100,12 @@ public class CombatListener implements Listener {
                 }
             }
             dmg += Traits.proc(attacker, target, dmg, false);
+            if (Village.buff(d, "power")) dmg *= 1.2;
             if (d.job == null) dmg = (dmg + 4 + pl.stat(attacker, Stat.AP) * 0.6) * 1.5;   // 초보 보호 (직업 얻기 전, 마법 무기도 잘 맞게)
             dmg = Fx.reduce(target, dmg, DmgType.PHYSICAL) * Fx.markMult(attacker, target) * (d.powerUntil > Fx.now() ? 1.3 : 1.0);
             ev.setDamage(dmg);
+            if (damager instanceof Player && ev.getCause() != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK)
+                Motion.swing(attacker, target, Items.wtype(attacker.getInventory().getItemInMainHand()), crit);
             Fx.indicator(target, dmg, DmgType.PHYSICAL, crit);
             Fx.afterHit(attacker, dmg);
             return;
@@ -125,6 +130,7 @@ public class CombatListener implements Listener {
         if (ev.getCause() == EntityDamageEvent.DamageCause.FALL && d.noFallUntil > now) { ev.setCancelled(true); return; }
         double mult = 1;
         if (d.job == null) mult *= 0.6;   // 초보 보호 (직업 얻기 전)
+        if (Village.buff(d, "guard")) mult *= 0.85;
         if ("tank".equals(Jobs.line(d))) mult *= 1 - (0.10 + 0.05 * Jobs.tier(d));
         if (d.dominateUntil > now) mult *= 0.6;
         if (d.berserkUntil > now) mult *= 1.2;

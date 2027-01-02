@@ -34,7 +34,8 @@ public final class Items {
         HAMMER("warrior", "망치", Stat.AD, 5, Stat.HP, 8),
         SHORTBOW("archer", "단궁", Stat.AD, 4, Stat.SPEED, 2),
         WAND("mage", "마법봉", Stat.AP, 7, Stat.MP, 12),
-        SCYTHE("vampire", "낫", Stat.AP, 4, Stat.AD, 2);
+        SCYTHE("vampire", "낫", Stat.AP, 4, Stat.AD, 2),
+        SWORD("swordsman", "장검", Stat.AD, 4.5, Stat.SPEED, 2);
 
         public final String line, label;
         public final Stat main, sub;
@@ -51,6 +52,17 @@ public final class Items {
     }
 
     public static final String[] GRADE = {"일반", "고급", "희귀", "영웅", "전설", "신화"};
+    /** 등급별 착용 레벨 */
+    public static final int[] REQ_LV = {1, 10, 25, 40, 60, 80};
+
+    public static int reqLevel(ItemStack it) {
+        if (!isGear(it)) return 1;
+        return REQ_LV[Math.max(0, Math.min(5, intTag(it, "grade")))];
+    }
+
+    public static boolean levelOk(Player p, ItemStack it) {
+        return JobRPG.get().data(p).level >= reqLevel(it);
+    }
     public static final String[] GRADE_COLOR = {"&f", "&a", "&9", "&5", "&6", "&c"};
     private static final double[] GRADE_MUL = {1.0, 1.3, 1.7, 2.2, 3.0, 4.2};
 
@@ -65,6 +77,7 @@ public final class Items {
             {"초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드", "바람의 왕 실피온"},
             {"견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스", "창세의 봉"},
             {"녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨", "종말의 수확자"},
+            {"견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버", "천공검 아스트랄"},
     };
     private static final String[] METAL = {"STONE", "IRON", "IRON", "DIAMOND", "NETHERITE", "NETHERITE"};
 
@@ -106,6 +119,7 @@ public final class Items {
             case SHORTBOW -> Material.BOW;
             case WAND -> Material.STICK;
             case SCYTHE -> mat(METAL[grade] + "_HOE", Material.IRON_HOE);
+            case SWORD -> mat(METAL[grade] + "_SWORD", Material.IRON_SWORD);
         };
     }
 
@@ -252,6 +266,7 @@ public final class Items {
     public static boolean canUse(Player p, ItemStack it) {
         WType t = wtype(it);
         if (t == null) return false;
+        if (!levelOk(p, it)) return false;
         PlayerData d = JobRPG.get().data(p);
         if (d.job == null) return t.line.equals(d.jobQuest);   // 입문 시험 중이면 그 직업 무기 사용 가능
         return t.line.equals(Jobs.line(d));
@@ -271,7 +286,7 @@ public final class Items {
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (isWeapon(hand) && canUse(p, hand)) for (Stat s : Stat.values()) b[s.ordinal()] += stat(hand, s);
         for (ItemStack a : p.getInventory().getArmorContents()) {
-            if (a != null && isGear(a) && !isWeapon(a)) for (Stat s : Stat.values()) b[s.ordinal()] += stat(a, s);
+            if (a != null && isGear(a) && !isWeapon(a) && levelOk(p, a)) for (Stat s : Stat.values()) b[s.ordinal()] += stat(a, s);
         }
         return b;
     }
@@ -292,6 +307,7 @@ public final class Items {
             l.add(GRADE_COLOR[grade] + GRADE[grade] + " 갑옷 &8· 모든 직업 착용 가능");
         }
         l.add("&8아이템 레벨 " + lv + (enh > 0 ? " · 강화 +" + enh + " (스탯 +" + (enh * 8) + "%)" : ""));
+        l.add("&e착용 레벨: Lv." + REQ_LV[Math.max(0, Math.min(5, grade))] + " 이상");
         l.add("");
         for (Stat s : Stat.values()) {
             Double v = pc.get(k("s_" + s.name()), D);
@@ -349,6 +365,8 @@ public final class Items {
 
     public static int rate(int enh) { return enh >= MAX_ENH ? 0 : RATE[enh]; }
     public static int stoneNeed(int enh) { return enh < 5 ? 1 : enh < 10 ? 2 : 3; }
+    /** 강화 골드 비용 */
+    public static int enhanceCost(ItemStack it) { return (int) (100 * (intTag(it, "enh") + 1) * (intTag(it, "grade") + 1) * (1 + intTag(it, "enh") * 0.15)); }
     public static int stoneCount(int enh) { return enh < 5 ? 1 : enh < 10 ? 2 : 3; }
 
     public static String failText(int enh) {
@@ -384,6 +402,10 @@ public final class Items {
         if (enh >= MAX_ENH) return "&e이미 최대 강화(+15)입니다";
         int tier = stoneNeed(enh), need = stoneCount(enh);
         if (countStones(p, tier) < need) return "&c" + STONE_NAME[tier] + "이(가) 부족합니다 (" + need + "개 필요)";
+        int cost = enhanceCost(it);
+        PlayerData pd = JobRPG.get().data(p);
+        if (pd.gold < cost) return "&c골드가 부족합니다 (" + cost + "G 필요)";
+        pd.gold -= cost;
         takeStones(p, tier, need);
         ItemMeta m = it.getItemMeta();
         boolean ok = ThreadLocalRandom.current().nextInt(100) < rate(enh);

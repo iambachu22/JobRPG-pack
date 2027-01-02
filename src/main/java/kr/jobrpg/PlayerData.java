@@ -20,6 +20,7 @@ public class PlayerData {
     public long gold = 0;
     /** 두 번째 화폐: 영혼석 (보스·강한 몬스터) */
     public long souls = 0;
+    public int pvpWins = 0, pvpLosses = 0;
     /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
     public int mainStep = 0, mainProg = 0;
     /** 직업 입문 시험 중인 직업 줄 (null = 없음) */
@@ -35,9 +36,13 @@ public class PlayerData {
     public String mount;
     public long mountAt, hurtAt;
     public boolean starterGiven;
+    /** 연금술사 버프 id → 끝나는 시각 */
+    public final Map<String, Long> buffs = new HashMap<>();
+    public boolean speedBuffOn;
     public boolean lastJump;
     public final StringBuilder combo = new StringBuilder();
     public long comboAt, rightTick;
+    public int swingN;
     /** 길찾기 목적지 */
     public org.bukkit.Location navLoc;
     public String navName;

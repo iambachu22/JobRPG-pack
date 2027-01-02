@@ -41,6 +41,8 @@ public class Commands implements TabExecutor {
             case "탈것" -> { if (a.length > 0 && (a[0].equals("타기") || a[0].equals("소환"))) Mounts.toggle(p); else Mounts.open(p, false); }
             case "지갑" -> wallet(p);
             case "송금" -> pay(p, d, a);
+            case "파티" -> Party.command(p, a);
+            case "결투" -> Arena.duelCommand(p, a);
             case "전직" -> Gui.openAdvance(p);
             case "스탯" -> Gui.openStat(p);
             case "스킬" -> skills(p, d);
@@ -218,6 +220,9 @@ public class Commands implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
+        if (cmd.getName().equals("파티") && a.length == 1) out.addAll(java.util.List.of("초대", "수락", "거절", "나가기", "추방", "목록", "채팅"));
+        if ((cmd.getName().equals("결투") || (cmd.getName().equals("파티") && a.length == 2)) && a.length <= 2) for (org.bukkit.entity.Player o : org.bukkit.Bukkit.getOnlinePlayers()) out.add(o.getName());
+        if (cmd.getName().equals("결투") && a.length == 1) out.addAll(java.util.List.of("수락", "거절"));
         if (cmd.getName().equals("송금") && a.length == 1) for (org.bukkit.entity.Player o : org.bukkit.Bukkit.getOnlinePlayers()) out.add(o.getName());
         if (!cmd.getName().equals("rpg")) return out;
         if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "떠돌이", "스승캠프", "골드", "영혼석", "정리", "리로드"));

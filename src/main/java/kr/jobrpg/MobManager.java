@@ -146,7 +146,7 @@ public class MobManager {
             maxDist = Math.min(32, st.getDouble("spawn-max-distance", 32));
             // 안전지대 = 시작 마을 크기 그대로 (마을 안에서만 안 나옴)
             safeZone = VillageBuilder.RADIUS + 2;
-            bossChance = st.getDouble("boss-chance", 0.015);
+            bossChance = 0;   // 보스는 보스방에서 열쇠로만 소환
             defaultRegion = st.getString("default-region", "plains");
             yawOffset = (float) st.getDouble("model-yaw-offset", 0);
         }
@@ -215,6 +215,38 @@ public class MobManager {
 
     public int activeCount() { return active.size(); }
 
+    private static boolean nearBossRoom(Location l) {
+        for (BossRooms.Room rm : BossRooms.ROOMS.values()) {
+            double dx = l.getX() - rm.x(), dz = l.getZ() - rm.z();
+            if (dx * dx + dz * dz < (BossRooms.R + 6) * (BossRooms.R + 6)) return true;
+        }
+        return false;
+    }
+
+    /** 시작 마을 안인가 (지도 월드) */
+    public static boolean inVillage(Location l) {
+        JobRPG pl = JobRPG.get();
+        if (pl.mapWorld() == null || l.getWorld() != pl.mapWorld()) return false;
+        double r = VillageBuilder.RADIUS + 3;
+        Location s = l.getWorld().getSpawnLocation();
+        double dx = l.getX() - s.getX(), dz = l.getZ() - s.getZ();
+        return dx * dx + dz * dz < r * r;
+    }
+
+    /** 마을에 들어온 몹은 밖으로 밀어내고, 깊이 들어오면 없앰 */
+    private void guardVillage() {
+        for (ActiveMob am : new ArrayList<>(active.values())) {
+            LivingEntity e = am.entity;
+            if (!e.isValid() || !inVillage(e.getLocation())) continue;
+            Location s = e.getWorld().getSpawnLocation();
+            double dx = e.getLocation().getX() - s.getX(), dz = e.getLocation().getZ() - s.getZ();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < VillageBuilder.RADIUS - 6) { remove(am, true); continue; }
+            if (e instanceof Mob m) m.setTarget(null);
+            e.setVelocity(new org.bukkit.util.Vector(dx / Math.max(1, dist), 0.15, dz / Math.max(1, dist)).multiply(0.9));
+        }
+    }
+
     /** 마법 공격을 하는 몹 (블레이즈·벡스 바탕, 또는 magic 능력) */
     public boolean isMagic(ActiveMob am) {
         EntityType b = am.def.base();
@@ -279,7 +311,7 @@ public class MobManager {
             e.setSilent(true);
             e.setPersistent(false);
             e.setRemoveWhenFarAway(true);
-            e.setCustomNameVisible(true);
+            e.setCustomNameVisible(false);
         });
         LivingEntity e = (LivingEntity) raw;
         float ms = (float) def.modelScale();
@@ -303,6 +335,17 @@ public class MobManager {
             if (def.glow()) d.setBrightness(new Display.Brightness(15, 15));
         });
         e.addPassenger(am.display);
+        am.label = loc.getWorld().spawn(dl, org.bukkit.entity.TextDisplay.class, t -> {
+            t.getPersistentDataContainer().set(MODEL_KEY, PersistentDataType.BYTE, (byte) 1);
+            t.setPersistent(false);
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setShadowed(true);
+            t.setBackgroundColor(org.bukkit.Color.fromARGB(110, 0, 0, 0));
+            t.setTransformation(new Transformation(new Vector3f(0, labelY(ms, (float) e.getHeight()), 0), new Quaternionf(),
+                    new Vector3f(def.boss() ? 1.1f : 0.85f, def.boss() ? 1.1f : 0.85f, 1f), new Quaternionf()));
+            t.setBrightness(new Display.Brightness(15, 15));
+        });
+        e.addPassenger(am.label);
         active.put(e.getUniqueId(), am);
         if (def.boss()) {
             am.bar = Bukkit.createBossBar(C.strip(def.name()) + " Lv." + lv, BarColor.RED, BarStyle.SEGMENTED_10);
@@ -311,6 +354,9 @@ public class MobManager {
         updateName(am);
         return am;
     }
+
+    /** 이름표 높이: 모델 키(약 1.35칸 x 크기) 위 0.35칸, 탑승 위치 base 기준 */
+    private static float labelY(float ms, float base) { return 1.35f * ms + 0.35f - base; }
 
     private static Transformation transform(float ty, float scale, float roll) {
         return new Transformation(new Vector3f(0, ty, 0), new Quaternionf(new AxisAngle4f(roll, 0, 0, 1)),
@@ -322,12 +368,20 @@ public class MobManager {
         String hp = C.num(Math.max(0, e.getHealth())) + "/" + C.num(am.maxHp);
         String pre = am.def.boss() ? "&4&l☠ " : "";
         e.customName(C.t(pre + "&7[Lv." + am.level + "] " + am.def.display() + " &c❤ " + hp));
+        if (am.label != null && am.label.isValid()) {
+            double ratio = Math.max(0, Math.min(1, e.getHealth() / am.maxHp));
+            int bars = (int) Math.round(ratio * 10);
+            String col = ratio > 0.5 ? "&a" : ratio > 0.25 ? "&e" : "&c";
+            am.label.text(C.t(pre + "&e[Lv." + am.level + "] " + am.def.display() + "\n" + col + "■".repeat(bars) + "&8" + "■".repeat(10 - bars)
+                    + " &f" + C.num(Math.max(0, e.getHealth())) + "&7/" + C.num(am.maxHp)));
+        }
         if (am.bar != null) am.bar.setProgress(Math.max(0, Math.min(1, e.getHealth() / am.maxHp)));
     }
 
     public void remove(ActiveMob am, boolean killEntity) {
         active.remove(am.entity.getUniqueId());
         if (am.display != null && am.display.isValid()) am.display.remove();
+        if (am.label != null && am.label.isValid()) am.label.remove();
         if (am.bar != null) am.bar.removeAll();
         if (killEntity && am.entity.isValid()) am.entity.remove();
     }
@@ -360,6 +414,7 @@ public class MobManager {
     }
 
     private void tickModels(long t) {
+        if (t % 10 == 0) guardVillage();
         Iterator<ActiveMob> it = active.values().iterator();
         while (it.hasNext()) {
             ActiveMob am = it.next();
@@ -377,6 +432,11 @@ public class MobManager {
 
             if (am.calibrateIn > 0 && --am.calibrateIn == 0) {
                 am.offsetY = (float) (d.getLocation().getY() - e.getLocation().getY());
+                if (am.label != null && am.label.isValid()) {
+                    float lsc = am.def.boss() ? 1.1f : 0.85f;
+                    am.label.setTransformation(new Transformation(new Vector3f(0, labelY(am.modelScale, am.offsetY > 0 ? am.offsetY : (float) e.getHeight()), 0),
+                            new Quaternionf(), new Vector3f(lsc, lsc, 1f), new Quaternionf()));
+                }
             }
             if (t % 4 != 0) continue;
             Location cur = e.getLocation();
@@ -432,6 +492,7 @@ public class MobManager {
             if (near >= perPlayer) continue;
             Location loc = findSpot(p, r);
             if (loc == null) { lastSpawn = "주변에 몹이 설 자리를 못 찾음"; continue; }
+            if (Dungeons.inDungeon(loc) || Arena.inArena(loc) || nearBossRoom(loc)) { lastSpawn = "보스방·던전·투기장 안"; continue; }
             RegionDef reg = regionAt(loc);
             if (reg == null || reg.mobs().isEmpty()) { lastSpawn = "이 지역엔 몹이 없음"; continue; }
             MobDef def = null;
