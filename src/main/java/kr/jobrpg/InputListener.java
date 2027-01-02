@@ -37,6 +37,14 @@ public class InputListener implements Listener {
         SkillBook.cleanup(d);
         SkillBook.checkAuto(p);
         Fx.later(40, () -> { if (p.isOnline()) Trainers.giveTrialWeapon(p); });
+        if (!d.starterGiven) {
+            d.starterGiven = true;
+            Fx.later(30, () -> {
+                if (!p.isOnline()) return;
+                p.getInventory().addItem(Items.starterSword()).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+                p.sendMessage(C.t("&6[JobRPG] &f처음 오셨네요! &e초보자의 목검&f을 드렸어요. 직업 스승을 찾아가 진짜 무기를 얻으세요 &7(/직업)"));
+            });
+        }
         if (d.job != null && d.mounts.isEmpty()) Fx.later(60, () -> { if (p.isOnline()) Mounts.unlock(p, Mounts.Type.BROWN); });
         if (d.job == null) {
             p.sendMessage(C.t("&6&l[JobRPG] &e오픈월드에 오신 걸 환영합니다! &f나침반(RPG 메뉴)&e을 우클릭해서 직업을 고르세요."));

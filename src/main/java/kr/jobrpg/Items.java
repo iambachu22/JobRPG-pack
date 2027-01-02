@@ -183,6 +183,21 @@ public final class Items {
         return it;
     }
 
+    /** 처음 접속하면 주는 가장 약한 검 (누구나 사용, 직업 무기 아님) */
+    public static ItemStack starterSword() {
+        ItemStack it = new ItemStack(Material.WOODEN_SWORD);
+        ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(k("gear"), S, "starter");
+        m.displayName(C.t("&f초보자의 목검"));
+        List<Component> lore = new ArrayList<>();
+        lore.add(C.t("&7가장 약한 검 · 누구나 쓸 수 있어요"));
+        lore.add(C.t("&8직업을 얻으면 직업 무기로 바꾸세요"));
+        m.lore(lore);
+        m.setUnbreakable(true);
+        it.setItemMeta(m);
+        return it;
+    }
+
     public static ItemStack stone(int tier, int amount) {
         ItemStack it = new ItemStack(Material.AMETHYST_SHARD, amount);
         ItemMeta m = it.getItemMeta();
@@ -364,6 +379,7 @@ public final class Items {
     public static String enhance(Player p) {
         ItemStack it = p.getInventory().getItemInMainHand();
         if (!isGear(it)) return "&c강화할 장비를 손에 들어주세요";
+        if ("starter".equals(it.getItemMeta().getPersistentDataContainer().get(k("gear"), S))) return "&c초보자의 목검은 강화할 수 없어요";
         int enh = intTag(it, "enh");
         if (enh >= MAX_ENH) return "&e이미 최대 강화(+15)입니다";
         int tier = stoneNeed(enh), need = stoneCount(enh);

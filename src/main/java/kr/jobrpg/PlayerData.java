@@ -34,6 +34,7 @@ public class PlayerData {
     public final java.util.Set<String> mounts = new java.util.LinkedHashSet<>();
     public String mount;
     public long mountAt, hurtAt;
+    public boolean starterGiven;
     public boolean lastJump;
     public final StringBuilder combo = new StringBuilder();
     public long comboAt, rightTick;

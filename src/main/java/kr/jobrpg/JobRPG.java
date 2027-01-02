@@ -238,6 +238,7 @@ public final class JobRPG extends JavaPlugin {
             d.jobProg = y.getInt("job-quest.prog");
             d.keyMode = Math.max(0, Math.min(2, y.getInt("settings.keys", 0)));
             d.mounts.addAll(y.getStringList("mounts.owned"));
+            d.starterGiven = y.getBoolean("starter-given", false);
             d.mount = y.getString("mounts.selected");
             List<String> bl = y.getStringList("settings.binds");
             if (bl.size() == 5) { for (int i = 0; i < 5; i++) d.binds[i] = Keys.TRIG.containsKey(bl.get(i)) ? bl.get(i) : "NONE"; }
@@ -276,6 +277,7 @@ public final class JobRPG extends JavaPlugin {
         y.set("settings.keys", d.keyMode);
         y.set("settings.binds", java.util.Arrays.asList(d.binds));
         y.set("mounts.owned", new ArrayList<>(d.mounts));
+        y.set("starter-given", d.starterGiven);
         y.set("mounts.selected", d.mount);
         y.set("settings.hud", d.showHud);
         y.set("settings.damage", d.showDamage);
