@@ -166,7 +166,21 @@ public class Commands implements TabExecutor {
             case "떠돌이" -> { Wander.arrive(); s.sendMessage(C.t("&d떠돌이 상인을 불렀습니다")); }
             case "스승캠프" -> { if (pl.mapWorld() != null) Trainers.buildAll(pl.mapWorld()); s.sendMessage(C.t("&a직업 스승 캠프를 다시 지었습니다")); }
             case "진단" -> {
-                if (s instanceof Player p) Diag.report(pl, p);
+                if (s instanceof Player p) {
+                    Diag.report(pl, p);
+                    ActiveMob near = null; double best = 1e9;
+                    for (org.bukkit.entity.Entity en : p.getNearbyEntities(16, 16, 16)) {
+                        ActiveMob am = pl.mobs().get(en);
+                        if (am != null && en.getLocation().distanceSquared(p.getLocation()) < best) { best = en.getLocation().distanceSquared(p.getLocation()); near = am; }
+                    }
+                    if (near == null) s.sendMessage(C.t("&7근처 16칸 안에 커스텀 몹 없음"));
+                    else {
+                        org.bukkit.entity.ItemDisplay dd = near.display;
+                        s.sendMessage(C.t("&e가까운 몹: &f" + near.def.id() + " &7모양=" + (dd != null && dd.isValid() ? "&a있음" : "&c없음")
+                                + " &7모델=" + (dd == null ? "-" : String.valueOf(dd.getItemStack().getItemMeta().getItemModel()))
+                                + " &7탑승=" + near.entity.getPassengers().size() + " &7높이보정=" + String.format("%.2f", near.offsetY)));
+                    }
+                }
             }
             case "지역" -> {
                 if (!(s instanceof Player p)) return true;

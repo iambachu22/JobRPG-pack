@@ -317,35 +317,8 @@ public class MobManager {
         float ms = (float) def.modelScale();
         ActiveMob am = new ActiveMob(def, lv, e, atk, armor, mr, maxHp, xp, ms, regionId);
 
-        ItemStack it = new ItemStack(Material.PAPER);
-        ItemMeta im = it.getItemMeta();
-        im.setItemModel(NamespacedKey.fromString(def.model()));
-        it.setItemMeta(im);
-        Location dl = loc.clone();
-        dl.setPitch(0);
-        am.display = loc.getWorld().spawn(dl, ItemDisplay.class, d -> {
-            d.getPersistentDataContainer().set(MODEL_KEY, PersistentDataType.BYTE, (byte) 1);
-            d.setItemStack(it);
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            d.setPersistent(false);
-            d.setBillboard(Display.Billboard.FIXED);
-            d.setTeleportDuration(2);
-            d.setInterpolationDuration(4);
-            d.setTransformation(transform(0.5f * ms - (float) e.getHeight(), ms, 0));
-            if (def.glow()) d.setBrightness(new Display.Brightness(15, 15));
-        });
-        e.addPassenger(am.display);
-        am.label = loc.getWorld().spawn(dl, org.bukkit.entity.TextDisplay.class, t -> {
-            t.getPersistentDataContainer().set(MODEL_KEY, PersistentDataType.BYTE, (byte) 1);
-            t.setPersistent(false);
-            t.setBillboard(Display.Billboard.CENTER);
-            t.setShadowed(true);
-            t.setBackgroundColor(org.bukkit.Color.fromARGB(110, 0, 0, 0));
-            t.setTransformation(new Transformation(new Vector3f(0, labelY(ms, (float) e.getHeight()), 0), new Quaternionf(),
-                    new Vector3f(def.boss() ? 1.1f : 0.85f, def.boss() ? 1.1f : 0.85f, 1f), new Quaternionf()));
-            t.setBrightness(new Display.Brightness(15, 15));
-        });
-        e.addPassenger(am.label);
+        attachModel(am);
+        attachLabel(am);
         active.put(e.getUniqueId(), am);
         if (def.boss()) {
             am.bar = Bukkit.createBossBar(C.strip(def.name()) + " Lv." + lv, BarColor.RED, BarStyle.SEGMENTED_10);
@@ -353,6 +326,55 @@ public class MobManager {
         }
         updateName(am);
         return am;
+    }
+
+    /** 몹 모양(아이템 디스플레이)을 태움. 사라졌으면 다시 만들 때도 씀 */
+    private void attachModel(ActiveMob am) {
+        LivingEntity e = am.entity;
+        MobDef def = am.def;
+        float ms = am.modelScale;
+        ItemStack it = new ItemStack(Material.PAPER);
+        ItemMeta im = it.getItemMeta();
+        im.setItemModel(NamespacedKey.fromString(def.model()));
+        it.setItemMeta(im);
+        Location dl = e.getLocation();
+        dl.setPitch(0);
+        am.display = e.getWorld().spawn(dl, ItemDisplay.class, d -> {
+            d.getPersistentDataContainer().set(MODEL_KEY, PersistentDataType.BYTE, (byte) 1);
+            d.setItemStack(it);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setPersistent(false);
+            d.setBillboard(Display.Billboard.FIXED);
+            d.setViewRange(2f);
+            d.setTeleportDuration(2);
+            d.setInterpolationDuration(4);
+            d.setTransformation(transform(0.5f * ms - (float) e.getHeight(), ms, 0));
+            if (def.glow()) d.setBrightness(new Display.Brightness(15, 15));
+        });
+        e.addPassenger(am.display);
+        am.lastTy = -999;
+        am.calibrateIn = Math.max(am.calibrateIn, 3);
+    }
+
+    /** 이름표(레벨·체력)를 태움 */
+    private void attachLabel(ActiveMob am) {
+        LivingEntity e = am.entity;
+        float ms = am.modelScale;
+        boolean boss = am.def.boss();
+        Location dl = e.getLocation();
+        dl.setPitch(0);
+        am.label = e.getWorld().spawn(dl, org.bukkit.entity.TextDisplay.class, t -> {
+            t.getPersistentDataContainer().set(MODEL_KEY, PersistentDataType.BYTE, (byte) 1);
+            t.setPersistent(false);
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setShadowed(true);
+            t.setViewRange(0.6f);
+            t.setBackgroundColor(org.bukkit.Color.fromARGB(110, 0, 0, 0));
+            t.setTransformation(new Transformation(new Vector3f(0, labelY(ms, am.offsetY > 0 ? am.offsetY : (float) e.getHeight()), 0), new Quaternionf(),
+                    new Vector3f(boss ? 1.1f : 0.85f, boss ? 1.1f : 0.85f, 1f), new Quaternionf()));
+            t.setBrightness(new Display.Brightness(15, 15));
+        });
+        e.addPassenger(am.label);
     }
 
     /** 이름표 높이: 모델 키(약 1.35칸 x 크기) 위 0.35칸, 탑승 위치 base 기준 */
@@ -425,6 +447,8 @@ public class MobManager {
                 it.remove();
                 continue;
             }
+            if (am.display == null || !am.display.isValid()) attachModel(am);
+            if (am.label == null || !am.label.isValid()) { attachLabel(am); updateName(am); }
             ItemDisplay d = am.display;
             if (d == null || !d.isValid()) continue;
             if (!e.getPassengers().contains(d)) e.addPassenger(d);

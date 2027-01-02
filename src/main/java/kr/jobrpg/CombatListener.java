@@ -25,6 +25,20 @@ public class CombatListener implements Listener {
 
     public CombatListener(JobRPG pl) { this.pl = pl; }
 
+    /** 플레이어 화살 궤적 */
+    @EventHandler(ignoreCancelled = true)
+    public void onShoot(org.bukkit.event.entity.ProjectileLaunchEvent e) {
+        if (!(e.getEntity() instanceof AbstractArrow ar) || !(ar.getShooter() instanceof Player p)) return;
+        String line = Jobs.line(pl.data(p));
+        org.bukkit.Color c = "sniper".equals(line) ? org.bukkit.Color.fromRGB(80, 230, 170) : "archer".equals(line) ? org.bukkit.Color.fromRGB(130, 240, 100) : org.bukkit.Color.WHITE;
+        org.bukkit.Particle.DustTransition dt = new org.bukkit.Particle.DustTransition(org.bukkit.Color.WHITE, c, 1.1f);
+        Fx.repeat(1, 40, i -> {
+            if (!ar.isValid() || ar.isOnGround()) return;
+            ar.getWorld().spawnParticle(org.bukkit.Particle.DUST_COLOR_TRANSITION, ar.getLocation(), 2, 0.03, 0.03, 0.03, 0, dt);
+            if (i % 3 == 0) ar.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, ar.getLocation(), 1, 0, 0, 0, 0);
+        });
+    }
+
     /** 헛손질 보정: 빗나간 평타도 조준선 근처 몬스터에 맞게 (넓은 판정) */
     @EventHandler(ignoreCancelled = false)
     public void onWhiff(org.bukkit.event.player.PlayerInteractEvent e) {
@@ -50,7 +64,10 @@ public class CombatListener implements Listener {
             double dd = r.getHitPosition().distanceSquared(eye.toVector());
             if (dd < bestD) { bestD = dd; best = le; }
         }
-        if (best == null) return;
+        if (best == null) {
+            if (Items.isWeapon(hand) && Items.canUse(p, hand)) Motion.whiff(p, wt);
+            return;
+        }
         // 블록에 가려지면 안 됨
         org.bukkit.util.RayTraceResult block = p.getWorld().rayTraceBlocks(eye, eye.getDirection(), Math.sqrt(bestD), org.bukkit.FluidCollisionMode.NEVER, true);
         if (block != null && block.getHitBlock() != null) return;
@@ -140,6 +157,7 @@ public class CombatListener implements Listener {
             ev.setDamage(dmg);
             if (damager instanceof Player && ev.getCause() != EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK)
                 Motion.swing(attacker, target, Items.wtype(attacker.getInventory().getItemInMainHand()), crit);
+            if (damager instanceof AbstractArrow) Motion.impact(attacker, target, crit);
             Fx.indicator(target, dmg, DmgType.PHYSICAL, crit);
             Fx.afterHit(attacker, dmg);
             return;
