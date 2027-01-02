@@ -38,6 +38,7 @@ public class Commands implements TabExecutor {
             case "길찾기" -> Nav.open(p);
             case "상태창" -> Status.open(p);
             case "키설정" -> Keys.open(p);
+            case "탈것" -> { if (a.length > 0 && (a[0].equals("타기") || a[0].equals("소환"))) Mounts.toggle(p); else Mounts.open(p, false); }
             case "지갑" -> wallet(p);
             case "송금" -> pay(p, d, a);
             case "전직" -> Gui.openAdvance(p);

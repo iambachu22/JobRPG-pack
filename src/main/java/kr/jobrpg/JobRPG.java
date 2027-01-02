@@ -64,10 +64,12 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Status.Listen(), this);
         Wander.start(this);
         Sidebar.start(this);
+        Mounts.start(this);
+        getServer().getPluginManager().registerEvents(new Mounts.Listen(), this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }
@@ -198,6 +200,7 @@ public final class JobRPG extends JavaPlugin {
     public void onDisable() {
         for (Player p : Bukkit.getOnlinePlayers()) save(p);
         if (mobs != null) { mobs.stop(); mobs.removeAll(); }
+        Mounts.removeAll();
     }
 
     public void reload() {
@@ -234,6 +237,11 @@ public final class JobRPG extends JavaPlugin {
             d.jobQuest = y.getString("job-quest.line");
             d.jobProg = y.getInt("job-quest.prog");
             d.keyMode = Math.max(0, Math.min(2, y.getInt("settings.keys", 0)));
+            d.mounts.addAll(y.getStringList("mounts.owned"));
+            d.mount = y.getString("mounts.selected");
+            List<String> bl = y.getStringList("settings.binds");
+            if (bl.size() == 5) { for (int i = 0; i < 5; i++) d.binds[i] = Keys.TRIG.containsKey(bl.get(i)) ? bl.get(i) : "NONE"; }
+            else Keys.preset(d, d.keyMode);
             d.showHud = y.getBoolean("settings.hud", true);
             d.showDamage = y.getBoolean("settings.damage", true);
             d.showSide = y.getBoolean("settings.sidebar", true);
@@ -266,6 +274,9 @@ public final class JobRPG extends JavaPlugin {
         y.set("job-quest.line", d.jobQuest);
         y.set("job-quest.prog", d.jobProg);
         y.set("settings.keys", d.keyMode);
+        y.set("settings.binds", java.util.Arrays.asList(d.binds));
+        y.set("mounts.owned", new ArrayList<>(d.mounts));
+        y.set("mounts.selected", d.mount);
         y.set("settings.hud", d.showHud);
         y.set("settings.damage", d.showDamage);
         y.set("settings.sidebar", d.showSide);
@@ -389,6 +400,7 @@ public final class JobRPG extends JavaPlugin {
             boolean has = false;
             for (ItemStack it : p.getInventory().getContents()) if (Items.canUse(p, it)) { has = true; break; }
             if (!has) giveWeapon(p);
+            Mounts.unlock(p, Mounts.Type.BROWN);
         }
         p.showTitle(Title.title(C.t("&6&l" + j.name()), C.t("&e" + Jobs.tierName(j.tier()) + (first ? " 직업 선택" : " 전직 완료")),
                 Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(600))));

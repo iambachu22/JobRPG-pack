@@ -40,7 +40,7 @@ public class Menu implements InventoryHolder {
                     new Tile("tab0", 8, 1, 1, 2), new Tile("tab1", 8, 3, 1, 2)),
             List.of(new Tile("close", 8, 0, 1, 1),
                     new Tile("region", 0, 1, 2, 2), new Tile("boss", 2, 1, 2, 2), new Tile("rank", 4, 1, 2, 2), new Tile("wander", 6, 1, 2, 2),
-                    new Tile("story", 0, 3, 2, 2), new Tile("weapon", 2, 3, 2, 2), new Tile("wallet", 4, 3, 2, 2), new Tile("settings", 6, 3, 2, 2),
+                    new Tile("story", 0, 3, 2, 2), new Tile("mount", 2, 3, 2, 2), new Tile("wallet", 4, 3, 2, 2), new Tile("settings", 6, 3, 2, 2),
                     new Tile("journal", 0, 5, 3, 1), new Tile("skill", 3, 5, 3, 1), new Tile("enhance", 6, 5, 3, 1),
                     new Tile("tab0", 8, 1, 1, 2), new Tile("tab1", 8, 3, 1, 2)));
 
@@ -111,7 +111,12 @@ public class Menu implements InventoryHolder {
             case "tab0" -> { return ghost("&c캐릭터", List.of("&7상태창 · 직업 · 스킬 · 스탯 · 장비")); }
             case "tab1" -> { return ghost("&b세계", List.of("&7사냥터 · 보스 · 랭킹 · 상인 · 지갑")); }
             case "status" -> { return ghost("&9&l상태창", List.of("&7능력치와 장비를 한눈에", "", "&e클릭")); }
-            case "keys" -> { return ghost("&e&l스킬 키 설정", List.of("&7지금: &f" + Keys.MODE_NAME[d.keyMode], "&7Q·F / 숫자키 / 클릭 콤보", "", "&e클릭")); }
+            case "keys" -> {
+                List<String> l = new ArrayList<>();
+                for (int i = 0; i < 5; i++) l.add("&7" + Keys.ACTION[i] + ": &f" + Keys.label(p, d, i));
+                l.add(""); l.add("&e클릭: 키를 마음대로 바꾸기");
+                return ghost("&e&l키 설정", l);
+            }
             case "wallet" -> { return ghost("&6&l지갑", List.of("&6골드 &f" + String.format("%,d", d.gold) + "G", "&d영혼석 &f" + d.souls + "개", "",
                     "&7골드: 몬스터·퀘스트·판매", "&7영혼석: 보스·강한 몬스터 (대장장이 신화 제작)", "&7친구에게 보내기: &f/송금 닉네임 금액")); }
             case "job" -> {
@@ -177,6 +182,13 @@ public class Menu implements InventoryHolder {
                 }
                 return ghost("&c&l메인 스토리", l);
             }
+            case "mount" -> {
+                List<String> l = new ArrayList<>();
+                l.add("&7가진 탈것 " + d.mounts.size() + "개 / " + Mounts.Type.values().length);
+                l.add("&7부르는 키: &f" + Keys.label(p, d, Keys.MOUNT));
+                l.add(""); l.add("&e클릭: 탈것 고르기");
+                return ghost("&6&l탈것", l);
+            }
             case "weapon" -> { return ghost("&f&l직업 무기 받기", List.of("&7내 직업 기본 무기를 잃어버렸을 때", "&7(쓸 수 있는 무기가 없을 때만)", "", "&e클릭")); }
             default -> { return ghost(id, List.of()); }
         }
@@ -212,6 +224,8 @@ public class Menu implements InventoryHolder {
         p.sendMessage(C.t("&e4. &f몬스터를 잡으면 경험치·골드·장비가 나와요. 상인에게 전리품을 팔 수 있어요"));
         p.sendMessage(C.t("&e5. &f/길찾기 로 어디든 안내 · 메뉴 → 지도 로 지도 받기"));
         p.sendMessage(C.t("&e6. &f기도술사: 웅크리고 가만히 있으면 신앙심이 차요"));
+        p.sendMessage(C.t("&e7. &f탈것: 웅크리기 두 번(기본) 또는 /탈것 · 키는 메뉴 → 키 설정에서 마음대로"));
+        p.sendMessage(C.t("&e8. &f직업 무기를 잃어버리면 /직업 무기"));
     }
 
     public static class Listen implements Listener {
@@ -245,6 +259,7 @@ public class Menu implements InventoryHolder {
                 case "rank" -> { p.closeInventory(); p.sendMessage(C.t("&b&l===== 레벨 랭킹 =====")); for (String s : ranking(10)) p.sendMessage(C.t(s)); }
                 case "wander" -> { if (Wander.here() != null) { p.closeInventory(); Nav.set(p, Wander.here(), "떠돌이 상인"); } }
                 case "weapon" -> { p.closeInventory(); p.performCommand("직업 무기"); }
+                case "mount" -> Mounts.open(p, false);
                 default -> {}
             }
         }

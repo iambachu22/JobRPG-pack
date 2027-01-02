@@ -371,6 +371,13 @@ NPCS = {
 }
 
 
+# ============================================================ 탈것 모델
+MOUNT_MODELS = {
+    "frost_wolf": (P("#e8f0f8", "#b8c8d8", accent="#8ad0ff", eye="#4ac0ff"), {"ears", "mane", "frost"}),
+    "flame_lion": (P("#d89a3a", "#a86a1a", accent="#ff6a1a", eye="#ffee4a"), {"mane", "flames"}),
+}
+
+
 def main():
     if os.path.exists(PACK): shutil.rmtree(PACK)
     A = os.path.join(PACK, "assets", "jobrpg")
@@ -388,6 +395,13 @@ def main():
         json.dump(model, open(os.path.join(A, f"models/npc/{nid}.json"), "w"), separators=(",", ":"))
         atlas.save(os.path.join(A, f"textures/item/mob/npc_{nid}.png"))
         json.dump({"model": {"type": "minecraft:model", "model": f"jobrpg:npc/{nid}"}}, open(os.path.join(A, f"items/npc/{nid}.json"), "w"))
+    os.makedirs(os.path.join(A, "items/mount"), exist_ok=True)
+    os.makedirs(os.path.join(A, "models/mount"), exist_ok=True)
+    for mid, (pal, opts) in MOUNT_MODELS.items():
+        model, atlas = build_model("mount_" + mid, dict(pal=pal, tpl="quadruped", opts=opts))
+        json.dump(model, open(os.path.join(A, f"models/mount/{mid}.json"), "w"), separators=(",", ":"))
+        atlas.save(os.path.join(A, f"textures/item/mob/mount_{mid}.png"))
+        json.dump({"model": {"type": "minecraft:model", "model": f"jobrpg:mount/{mid}"}}, open(os.path.join(A, f"items/mount/{mid}.json"), "w"))
     for mid, d in MOBS.items():
         model, atlas = build_model(mid, d)
         json.dump(model, open(os.path.join(A, f"models/mob/{mid}.json"), "w"), separators=(",", ":"))

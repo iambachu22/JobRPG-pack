@@ -20,6 +20,9 @@ commands:
   키설정:
     description: 스킬 키 방식 바꾸기
     aliases: [keys]
+  탈것:
+    description: 내 탈것 고르기 (/탈것 타기 = 바로 부르기)
+    aliases: [mount, ride]
   길찾기:
     description: 길찾기 (퀘스트·스승·사냥터로 안내)
     aliases: [nav, gps]

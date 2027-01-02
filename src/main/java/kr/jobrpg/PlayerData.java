@@ -27,6 +27,14 @@ public class PlayerData {
     public int jobProg = 0;
     /** 스킬 키 방식 0=Q·F 1=숫자키 2=클릭 콤보 */
     public int keyMode = 0;
+    /** 키 설정: [0..3] 스킬 칸, [4] 탈것 — Keys.TRIG 의 id */
+    public final String[] binds = {"Q", "F", "SQ", "SF", "DS"};
+    public long lastSneakAt;
+    /** 가진 탈것 (Mounts.Type 이름), 키로 부를 탈것 */
+    public final java.util.Set<String> mounts = new java.util.LinkedHashSet<>();
+    public String mount;
+    public long mountAt, hurtAt;
+    public boolean lastJump;
     public final StringBuilder combo = new StringBuilder();
     public long comboAt, rightTick;
     /** 길찾기 목적지 */

@@ -37,6 +37,7 @@ public class InputListener implements Listener {
         SkillBook.cleanup(d);
         SkillBook.checkAuto(p);
         Fx.later(40, () -> { if (p.isOnline()) Trainers.giveTrialWeapon(p); });
+        if (d.job != null && d.mounts.isEmpty()) Fx.later(60, () -> { if (p.isOnline()) Mounts.unlock(p, Mounts.Type.BROWN); });
         if (d.job == null) {
             p.sendMessage(C.t("&6&l[JobRPG] &e오픈월드에 오신 걸 환영합니다! &f나침반(RPG 메뉴)&e을 우클릭해서 직업을 고르세요."));
         }
@@ -111,20 +112,23 @@ public class InputListener implements Listener {
         Player p = e.getPlayer();
         ItemStack it = e.getItemDrop().getItemStack();
         if (Gui.isMenuItem(it)) { e.setCancelled(true); return; }
+        PlayerData pd = pl.data(p);
+        if (pd.binds[Keys.MOUNT].equals(p.isSneaking() ? "SQ" : "Q") && pd.invDropTick != p.getWorld().getFullTime()) {
+            e.setCancelled(true);
+            Mounts.toggle(p);
+            return;
+        }
         if (!pl.isJobWeapon(p, it)) return;
         e.setCancelled(true);   // 직업 무기는 버려지지 않음
         PlayerData d = pl.data(p);
-        if (d.keyMode != 0) return;
         if (d.invDropTick == p.getWorld().getFullTime()) return;
-        Skills.cast(p, d, p.isSneaking() ? 2 : 0);
+        Keys.fire(p, p.isSneaking() ? "SQ" : "Q");
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onSwap(PlayerSwapHandItemsEvent e) {
         Player p = e.getPlayer();
-        if (!pl.isJobWeapon(p, p.getInventory().getItemInMainHand())) return;
-        e.setCancelled(true);
-        if (pl.data(p).keyMode != 0) return;
-        Skills.cast(p, pl.data(p), p.isSneaking() ? 3 : 1);
+        if (Keys.fire(p, p.isSneaking() ? "SF" : "F")) { e.setCancelled(true); return; }
+        if (pl.isJobWeapon(p, p.getInventory().getItemInMainHand())) e.setCancelled(true);
     }
 }

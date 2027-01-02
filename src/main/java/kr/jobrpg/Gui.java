@@ -397,7 +397,7 @@ public class Gui implements InventoryHolder {
         for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
         g.put(11, C.item(d.showHud ? Material.LIME_DYE : Material.GRAY_DYE, "&f하단 정보 표시(HUD): " + (d.showHud ? "&a켜짐" : "&c꺼짐"), List.of("&7체력·레벨·스킬 쿨타임 표시", "&e클릭해서 바꾸기")), "hud");
         g.put(15, C.item(d.showDamage ? Material.LIME_DYE : Material.GRAY_DYE, "&f피해 숫자 표시: " + (d.showDamage ? "&a켜짐" : "&c꺼짐"), List.of("&7때릴 때 뜨는 숫자", "&e클릭해서 바꾸기")), "dmg");
-        g.put(13, C.item(Material.LEAD, "&f스킬 키 방식: &b" + Keys.MODE_NAME[d.keyMode], List.of("&7Q·F / 숫자키 / 클릭 콤보", "&e클릭해서 바꾸기")), "keys");
+        g.put(13, C.item(Material.LEAD, "&f키 설정", List.of("&7스킬 4칸과 탈것 키를 마음대로", "&e클릭")), "keys");
         g.put(4, C.item(d.showSide ? Material.LIME_DYE : Material.GRAY_DYE, "&f오른쪽 정보판: " + (d.showSide ? "&a켜짐" : "&c꺼짐"), List.of("&7레벨·골드·지역·퀘스트 표시", "&e클릭해서 바꾸기")), "side");
         g.put(22, back(), "back");
         p.openInventory(g.inv);
