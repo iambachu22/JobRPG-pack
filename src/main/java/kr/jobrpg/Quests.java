@@ -101,7 +101,7 @@ public final class Quests {
         switch (st) {
             case LOCKED -> { m = Material.GRAY_DYE; l.add("&c잠김: " + lockReason(d, q)); }
             case AVAILABLE -> { m = Material.WRITABLE_BOOK; l.add("&e클릭해서 수락"); }
-            case ACTIVE -> { m = Material.BOOK; l.add("&f진행: &e" + d.quests.get(q.id()) + " / " + q.target()); l.add("&8쉬프트+클릭: 포기"); }
+            case ACTIVE -> { m = Material.BOOK; l.add("&f진행: &e" + d.quests.get(q.id()) + " / " + q.target()); l.add("&c우클릭: 퀘스트 포기"); }
             case READY -> { m = Material.ENCHANTED_BOOK; l.add("&a&l목표 달성! 클릭해서 보상 받기"); }
             default -> { m = Material.LIME_DYE; l.add("&a완료한 퀘스트"); }
         }
@@ -122,7 +122,7 @@ public final class Quests {
                 p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
             }
             case ACTIVE -> {
-                if (shift) { d.quests.remove(q.id()); p.sendMessage(C.t("&7[퀘스트 포기] " + q.name())); }
+                if (shift) { d.quests.remove(q.id()); p.sendMessage(C.t("&7[퀘스트 포기] " + q.name() + " &8(언제든 다시 받을 수 있어요)")); p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.6f); }
                 else Fx.bar(p, "&7진행 중: " + d.quests.get(q.id()) + " / " + q.target());
             }
             case READY -> {
@@ -205,6 +205,8 @@ public final class Quests {
             String type = npcType(e.getRightClicked());
             if (type == null) return;
             e.setCancelled(true);
+            if (type.startsWith("trainer:")) { Trainers.open(e.getPlayer(), type.substring(8)); return; }
+            if (type.equals("wander")) { Village.openWander(e.getPlayer()); return; }
             String t = type.equals("master") ? "blacksmith" : type.equals("board") ? "merchant" : type;
             Village.open(e.getPlayer(), t);
         }
@@ -215,6 +217,7 @@ public final class Quests {
             for (Entity en : e.getEntities()) {
                 String t = npcType(en);
                 if ("master".equals(t) || "board".equals(t)) en.remove();
+                else Wander.cleanup(en);
             }
         }
 

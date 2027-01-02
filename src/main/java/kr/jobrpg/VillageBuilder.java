@@ -97,6 +97,12 @@ public final class VillageBuilder {
         return stands(w);
     }
 
+    /** 대장장이·상인 서 있는 곳 (짓지 않고 위치만) */
+    public static Location[] standSpots(World w) {
+        int Y = MapGenerator.VILLAGE_Y;
+        return new Location[]{new Location(w, -6.5, Y + 1, -8.5), new Location(w, 7.5, Y + 1, -8.5)};
+    }
+
     /** NPC 자리: 분수 북쪽 양옆, 작은 단 + 간판. [0]=대장장이 [1]=상인 */
     public static Location[] stands(World w) {
         int Y = MapGenerator.VILLAGE_Y;

@@ -35,6 +35,7 @@ public class Commands implements TabExecutor {
                 info(p, d);
             }
             case "메뉴" -> Gui.openMain(p);
+            case "길찾기" -> Nav.open(p);
             case "전직" -> Gui.openAdvance(p);
             case "스탯" -> Gui.openStat(p);
             case "스킬" -> skills(p, d);
@@ -122,6 +123,8 @@ public class Commands implements TabExecutor {
                 pl.mobs().spawn(def, p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(3)), lv, reg == null ? null : reg.id());
                 s.sendMessage(C.t("&a" + def.display() + " &aLv." + lv + " 소환"));
             }
+            case "떠돌이" -> { Wander.arrive(); s.sendMessage(C.t("&d떠돌이 상인을 불렀습니다")); }
+            case "스승캠프" -> { if (pl.mapWorld() != null) Trainers.buildAll(pl.mapWorld()); s.sendMessage(C.t("&a직업 스승 캠프를 다시 지었습니다")); }
             case "진단" -> {
                 if (s instanceof Player p) Diag.report(pl, p);
             }
@@ -179,7 +182,7 @@ public class Commands implements TabExecutor {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
         if (!cmd.getName().equals("rpg")) return out;
-        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "정리", "리로드"));
+        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "떠돌이", "스승캠프", "정리", "리로드"));
         else if (a.length == 2 && a[0].equals("npc")) out.addAll(List.of("대장장이", "상인", "삭제"));
         else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe", "armor", "stone"));
         else if (a.length == 2 && a[0].equals("소환")) out.addAll(pl.mobs().mobs.keySet());

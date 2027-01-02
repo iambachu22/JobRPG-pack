@@ -56,10 +56,13 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MobListener(this), this);
         getServer().getPluginManager().registerEvents(new Diag(this), this);
         getServer().getPluginManager().registerEvents(new Village.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Trainers.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Nav.Listen(), this);
+        Wander.start(this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }
@@ -147,6 +150,14 @@ public final class JobRPG extends JavaPlugin {
                 getLogger().info("마을 NPC 를 대장장이·상인으로 바꿨습니다");
             }, 40L);
         }
+        NamespacedKey key3 = new NamespacedKey(this, "setup3");
+        if (!w.getPersistentDataContainer().has(key3, org.bukkit.persistence.PersistentDataType.BYTE)) {
+            final org.bukkit.World fw = w;
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Trainers.buildAll(fw);
+                fw.getPersistentDataContainer().set(key3, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            }, 60L);
+        }
         getLogger().info("오픈월드 지도 월드 준비 완료: " + w.getName());
         for (Player p : Bukkit.getOnlinePlayers()) sendToMapWorld(p);
     }
@@ -193,6 +204,8 @@ public final class JobRPG extends JavaPlugin {
             d.gold = y.getLong("gold");
             d.mainStep = y.getInt("main.step");
             d.mainProg = y.getInt("main.prog");
+            d.jobQuest = y.getString("job-quest.line");
+            d.jobProg = y.getInt("job-quest.prog");
             d.showHud = y.getBoolean("settings.hud", true);
             d.showDamage = y.getBoolean("settings.damage", true);
             d.skills.addAll(y.getStringList("skills"));
@@ -220,6 +233,8 @@ public final class JobRPG extends JavaPlugin {
         y.set("gold", d.gold);
         y.set("main.step", d.mainStep);
         y.set("main.prog", d.mainProg);
+        y.set("job-quest.line", d.jobQuest);
+        y.set("job-quest.prog", d.jobProg);
         y.set("settings.hud", d.showHud);
         y.set("settings.damage", d.showDamage);
         y.set("skills", new ArrayList<>(d.skills));
@@ -388,6 +403,7 @@ public final class JobRPG extends JavaPlugin {
                         Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(400))));
                 d.lastRegion = regKey;
             }
+            Nav.tick(p, d);
             d.lastX = p.getLocation().getX();
             d.lastZ = p.getLocation().getZ();
             render(p, d);
@@ -419,6 +435,8 @@ public final class JobRPG extends JavaPlugin {
             } else sb.append("&7/job");
             if (d.points > 0) sb.append("&6*").append(d.points);
             line = sb.toString().trim();
+            String nav = Nav.hudText(p, d);
+            if (nav != null) line = nav + "  " + line;
         }
         Hud.send(p, d, line);
     }

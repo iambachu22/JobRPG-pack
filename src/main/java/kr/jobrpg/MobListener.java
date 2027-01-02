@@ -111,6 +111,7 @@ public class MobListener implements Listener {
             Fx.bar(killer, "&b+" + C.num(am.xp) + " EXP  &6+" + g + "G");
             Quests.onKill(killer, am);
             Village.onKill(killer, am);
+            Trainers.onKill(killer, am);
             if (am.def.boss()) Bukkit.broadcast(C.t("&6&l[보스 처치] &f" + killer.getName() + " &7님이 " + am.def.display() + " &7을(를) 쓰러뜨렸습니다!"));
         }
         pl.mobs().remove(am, false);

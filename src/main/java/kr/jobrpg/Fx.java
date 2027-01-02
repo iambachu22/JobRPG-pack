@@ -99,6 +99,7 @@ public final class Fx {
         }
         indicator(t, fin, type, false);
         afterHit(src, fin);
+        Traits.onSkillHit(src, t, fin);
     }
 
     /** 흡혈 등 피해를 준 뒤 처리 */

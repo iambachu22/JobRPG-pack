@@ -43,6 +43,10 @@ public class Gui implements InventoryHolder {
         return C.item(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
     }
 
+    public static List<String> jobInfo(Jobs.JobDef j) { return j == null ? new ArrayList<>() : jobLore(j); }
+    public static Material jobIcon(Jobs.JobDef j) { return j == null ? Material.BOOK : icon(j); }
+    public static Material regionIconOf(String id) { return regionIcon(id); }
+
     private static List<String> jobLore(Jobs.JobDef j) {
         List<String> l = new ArrayList<>();
         l.add("&8" + Jobs.tierName(j.tier()) + " 직업 · 피해 종류: " + j.type().color + j.type().label);
@@ -90,7 +94,7 @@ public class Gui implements InventoryHolder {
     // ------------------------------------------------------------ 직업 선택
     public static void openJob(Player p) {
         Gui g = new Gui(Type.JOB);
-        g.inv = Bukkit.createInventory(g, 36, C.t("&8직업 선택 (신중하게!)"));
+        g.inv = Bukkit.createInventory(g, 36, C.t("&8직업 스승 찾아가기 (한 번 정하면 못 바꿔요)"));
         for (int i = 0; i < 36; i++) g.inv.setItem(i, filler());
         int[] pos = {11, 12, 13, 14, 15, 20, 21, 22, 23, 24};
         List<Jobs.JobDef> roots = Jobs.roots();
@@ -98,7 +102,12 @@ public class Gui implements InventoryHolder {
             Jobs.JobDef j = roots.get(i);
             List<String> lore = jobLore(j);
             lore.add("");
-            lore.add("&e클릭해서 선택");
+            Trainers.Trainer tr = Trainers.ALL.get(j.line());
+            if (tr != null) {
+                lore.add("&6스승: &f" + tr.name() + " &7(좌표 " + tr.x() + ", " + tr.z() + ")");
+                lore.add("&7스승을 찾아가 입문 시험을 통과하면 이 직업이 돼요");
+            }
+            lore.add("&e클릭: 스승에게 길찾기");
             g.inv.setItem(pos[i], C.item(icon(j), "&6&l" + j.name(), lore));
             g.slots.put(pos[i], j.id());
         }
@@ -324,6 +333,9 @@ public class Gui implements InventoryHolder {
         g.inv = Bukkit.createInventory(g, 27, C.t("&8진행 중인 퀘스트"));
         for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
         g.inv.setItem(4, Village.mainIcon(p, d));
+        org.bukkit.inventory.ItemStack jq = Trainers.questIcon(d);
+        if (jq != null) g.put(20, jq, "jobq");
+        g.put(24, C.item(Material.COMPASS, "&b&l길찾기", List.of("&7메인 퀘스트·스승·사냥터로 안내")), "nav");
         int[] pos = {11, 12, 13, 14, 15};
         int i = 0;
         for (String id : d.quests.keySet()) {
@@ -476,9 +488,10 @@ public class Gui implements InventoryHolder {
             PlayerData d = pl.data(p);
             switch (g.type) {
                 case JOB -> {
-                    if (d.job != null) { p.closeInventory(); p.sendMessage(C.t("&7이미 직업이 있습니다.")); return; }
+                    if (d.job != null) { p.closeInventory(); p.sendMessage(C.t("&7이미 직업이 있어요. 직업은 바꿀 수 없어요.")); return; }
                     p.closeInventory();
-                    pl.setJob(p, key);
+                    Trainers.Trainer tr = Trainers.ALL.get(key);
+                    if (tr != null) Nav.set(p, Trainers.location(p.getWorld(), tr), tr.name() + " (" + Jobs.get(key).name() + " 스승)");
                 }
                 case ADVANCE -> {
                     Jobs.JobDef j = Jobs.get(key);
@@ -495,7 +508,7 @@ public class Gui implements InventoryHolder {
                         case "skill" -> openSkills(p);
                         case "region" -> openRegions(p);
                         case "settings" -> openSettings(p);
-                        case "where" -> { p.closeInventory(); whereGuide(p); }
+                        case "where" -> Nav.open(p);
                         case "enhance" -> openEnhance(p);
                         case "help" -> { p.closeInventory(); p.performCommand("스킬"); }
                         case "journal" -> openJournal(p);
@@ -519,11 +532,17 @@ public class Gui implements InventoryHolder {
                     }
                 }
                 case QUEST -> {
-                    if (key.startsWith("q:")) { Quests.click(p, key.substring(2), e.isShiftClick(), true); openQuests(p, g.npc); }
+                    if (key.startsWith("q:")) { Quests.click(p, key.substring(2), e.isShiftClick() || e.isRightClick(), true); openQuests(p, g.npc); }
                 }
                 case JOURNAL -> {
                     if (key.equals("back")) { openMain(p); return; }
-                    if (key.startsWith("q:")) { Quests.click(p, key.substring(2), e.isShiftClick(), false); openJournal(p); }
+                    if (key.equals("nav")) { Nav.open(p); return; }
+                    if (key.equals("jobq")) {
+                        if (e.isRightClick()) { Trainers.abandon(p); openJournal(p); }
+                        else { Trainers.Trainer tr = Trainers.ALL.get(d.jobQuest); if (tr != null) { p.closeInventory(); Nav.set(p, Trainers.location(p.getWorld(), tr), tr.name()); } }
+                        return;
+                    }
+                    if (key.startsWith("q:")) { Quests.click(p, key.substring(2), e.isShiftClick() || e.isRightClick(), false); openJournal(p); }
                 }
                 case ENHANCE -> {
                     if (key.equals("back")) { openMain(p); return; }

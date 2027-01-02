@@ -49,6 +49,30 @@ public class WorldMap extends BiomeProvider {
         return r == null ? "plains" : r;
     }
 
+    private final java.util.Map<String, int[]> entrances = new java.util.HashMap<>();
+
+    /** 마을(0,0)에서 가장 가까운 그 지역 땅 + 안쪽으로 30칸 = 사냥터 입구 (x, z) */
+    public synchronized int[] entrance(String region) {
+        if (entrances.containsKey(region)) return entrances.get(region);
+        int best = Integer.MAX_VALUE, bx = 0, bz = 0;
+        int cx = img.getWidth() / 2, cz = img.getHeight() / 2;
+        for (int pz = 0; pz < img.getHeight(); pz++) for (int px = 0; px < img.getWidth(); px++) {
+            String r = regionByColor.get(img.getRGB(px, pz) & 0xFFFFFF);
+            if (!region.equals(r)) continue;
+            int dd = (px - cx) * (px - cx) + (pz - cz) * (pz - cz);
+            if (dd < best) { best = dd; bx = px; bz = pz; }
+        }
+        int[] res = null;
+        if (best != Integer.MAX_VALUE) {
+            double x = bx * SCALE - HALF + SCALE / 2.0, z = bz * SCALE - HALF + SCALE / 2.0;
+            double len = Math.max(1, Math.hypot(x, z));
+            res = new int[]{(int) (x + x / len * 30), (int) (z + z / len * 30)};
+            if (region.equals("plains")) res = new int[]{0, 70};
+        }
+        entrances.put(region, res);
+        return res;
+    }
+
     @Override
     public Biome getBiome(WorldInfo info, int x, int y, int z) {
         String r = regionAt(x, z);

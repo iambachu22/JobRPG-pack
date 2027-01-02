@@ -97,6 +97,7 @@ public class CombatListener implements Listener {
                     }
                 }
             }
+            dmg += Traits.proc(attacker, target, dmg, false);
             dmg = Fx.reduce(target, dmg, DmgType.PHYSICAL) * Fx.markMult(attacker, target) * (d.powerUntil > Fx.now() ? 1.3 : 1.0);
             ev.setDamage(dmg);
             Fx.indicator(target, dmg, DmgType.PHYSICAL, crit);

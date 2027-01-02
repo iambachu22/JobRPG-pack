@@ -20,6 +20,12 @@ public class PlayerData {
     public long gold = 0;
     /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
     public int mainStep = 0, mainProg = 0;
+    /** 직업 입문 시험 중인 직업 줄 (null = 없음) */
+    public String jobQuest;
+    public int jobProg = 0;
+    /** 길찾기 목적지 */
+    public org.bukkit.Location navLoc;
+    public String navName;
     public boolean showHud = true, showDamage = true;
     /** 배운 스킬 id */
     public final java.util.Set<String> skills = new java.util.LinkedHashSet<>();

@@ -73,7 +73,8 @@ public final class Items {
         Slot(String label, double mul) { this.label = label; this.mul = mul; }
     }
     private static final String[] ARMOR_MAT = {"LEATHER", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE"};
-    private static final String[] ARMOR_NAME = {"가죽", "사슬", "강철", "다이아", "네더라이트"};
+    /** 갑옷 세트 이름 (몬스터 드롭) — gen_armor.py 의 SETS 와 같은 순서 */
+    public static final String[] ARMOR_NAME = {"방랑자의", "수비대", "푸른 기사의", "황혼의", "용린"};
 
     public static final String[] STONE_NAME = {"", "강화석", "상급 강화석", "전설 강화석"};
     private static final String[] STONE_COLOR = {"", "&7", "&d", "&6"};
@@ -140,6 +141,17 @@ public final class Items {
         pc.set(k("enh"), I, 0);
         pc.set(k("name"), S, ARMOR_NAME[grade] + " " + slot.label);
         double mul = lvMul(lv) * GRADE_MUL[grade] * slot.mul;
+        // 리소스팩 모양: 아이콘 + 입었을 때 모습
+        m.setItemModel(NamespacedKey.fromString("jobrpg:armor/" + grade + "_" + slot.name().toLowerCase()));
+        org.bukkit.inventory.meta.components.EquippableComponent eq = m.getEquippable();
+        eq.setSlot(switch (slot) {
+            case HELMET -> org.bukkit.inventory.EquipmentSlot.HEAD;
+            case CHESTPLATE -> org.bukkit.inventory.EquipmentSlot.CHEST;
+            case LEGGINGS -> org.bukkit.inventory.EquipmentSlot.LEGS;
+            case BOOTS -> org.bukkit.inventory.EquipmentSlot.FEET;
+        });
+        eq.setModel(NamespacedKey.fromString("jobrpg:armor_" + grade));
+        m.setEquippable(eq);
         pc.set(k("s_HP"), D, round(8 * mul));
         pc.set(k("s_DEF"), D, round(6 * mul));
         pc.set(k("s_MR"), D, round(4 * mul));
@@ -248,7 +260,10 @@ public final class Items {
             if (v == null) continue;
             l.add(s.color + s.label + " &f+" + C.num(v * (1 + 0.08 * enh)) + s.unit());
         }
-        if (t != null) { l.add(""); l.add("&8[Q] 1차  [F] 2차  [웅크리기+F] 3차 스킬"); }
+        if (t != null) {
+            Traits.Trait tr = Traits.of(t, grade);
+            if (tr != null) { l.add(""); l.add("&d✦ 고유 효과: &f" + tr.name()); l.add("&7  " + tr.desc()); }
+        }
         l.add("&8강화: 메뉴 → 강화 (손에 들고)");
         List<Component> lore = new ArrayList<>();
         for (String s : l) lore.add(C.t(s));

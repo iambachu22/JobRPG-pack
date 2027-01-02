@@ -8,8 +8,11 @@ commands:
   메뉴:
     description: RPG 메뉴 열기
     aliases: [menu, m]
+  길찾기:
+    description: 길찾기 (퀘스트·스승·사냥터로 안내)
+    aliases: [nav, gps]
   직업:
-    description: 직업 선택 / 내 정보 (/직업 무기 = 직업 무기 다시 받기)
+    description: 직업 스승 찾기 / 내 정보 (/직업 무기 = 직업 무기 다시 받기)
     aliases: [job]
   전직:
     description: 전직 창 열기 (Lv.30 2차, Lv.60 3차)

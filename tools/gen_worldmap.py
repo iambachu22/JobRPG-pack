@@ -48,5 +48,5 @@ def build(path):
 
 if __name__ == "__main__":
     import sys
-    p = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "src", "main", "resources", "worldmap.png")
+    p = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "plugin", "src", "main", "resources", "worldmap.png")
     build(p); print(p)

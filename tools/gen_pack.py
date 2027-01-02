@@ -338,6 +338,8 @@ def main():
     gen_weapons.build(A)
     import gen_hud
     gen_hud.build(os.path.dirname(A))
+    import gen_armor
+    gen_armor.build(os.path.dirname(A))
     # 팩 아이콘
     icon = Image.new("RGBA", (64, 64), (30, 20, 40, 255))
     for i, d in enumerate(list(MOBS.values())[:16]):

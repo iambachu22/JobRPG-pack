@@ -54,7 +54,7 @@ public class Village implements InventoryHolder {
     static {
         m("마을의 새 얼굴", "마을 대장장이에게 인사하자. 모험가라면 누구나 대장장이부터 찾는다.", "blacksmith", Kind.TALK, null, 0, 1, 1,
                 30, 50, 0, 0, null, -1, -1, 0);
-        m("나의 길", "대장장이: \"무기를 만들어 주려면 네 직업부터 알아야지.\" 메뉴(/직업)에서 직업을 골라 오자.", "blacksmith", Kind.JOB, null, 0, 1, 1,
+        m("나의 길", "대장장이: \"무기를 만들어 주려면 네 직업부터 알아야지. 마을 밖 곳곳에 직업 스승들이 있다. 찾아가서 시험을 통과해!\" (/직업, /길찾기)", "blacksmith", Kind.JOB, null, 0, 1, 1,
                 60, 100, 0, 0, null, -1, 0, 0);
         m("상인 롤프", "대장장이: \"물약이 없으면 평원에서도 죽는다. 상인에게 가 봐.\"", "merchant", Kind.TALK, null, 0, 1, 1,
                 40, 50, 0, 0, null, -1, -1, 5);
@@ -114,7 +114,7 @@ public class Village implements InventoryHolder {
         if (ready(p, d)) return "&a완료! " + npcShort(q.npc()) + "에게 보고하세요";
         return switch (q.kind()) {
             case TALK -> npcShort(q.npc()) + "에게 말 걸기";
-            case JOB -> "직업 고르기 (/직업)";
+            case JOB -> d.jobQuest != null ? "입문 시험 중 (" + d.jobProg + "마리)" : "직업 스승 찾아가기 (/직업 · /길찾기)";
             case LEVEL -> "Lv." + d.level + " / " + q.target();
             case TIER -> Jobs.tierName(q.target()) + " 전직하기 (/전직)";
             case KILL -> regionName(q.region()) + " 몬스터 " + d.mainProg + " / " + q.target();
@@ -253,7 +253,7 @@ public class Village implements InventoryHolder {
         return 0;
     }
 
-    record Ware(ItemStack item, int price) {}
+    public record Ware(ItemStack item, int price) {}
 
     private static List<Ware> merchantWares() {
         List<Ware> l = new ArrayList<>();
@@ -313,7 +313,7 @@ public class Village implements InventoryHolder {
             v.act.put(12, "enhance");
             v.inv.setItem(14, C.item(Material.SMITHING_TABLE, "&6&l장비 구매", List.of("&7내 직업 무기와 갑옷을 골드로 사요")));
             v.act.put(14, "shop");
-            v.inv.setItem(16, C.item(Material.NETHER_STAR, "&d&l직업 · 전직", List.of("&7직업이 없으면 직업 선택", "&7전직 가능하면 전직 창")));
+            v.inv.setItem(16, C.item(Material.NETHER_STAR, "&d&l직업 · 전직", List.of("&7직업이 없으면 스승 찾아가기", "&7직업이 있으면 전직 창")));
             v.act.put(16, "job");
         } else {
             v.inv.setItem(12, C.item(Material.EMERALD, "&a&l상점", List.of("&7물약·화살·강화석 구매", "&7전리품·장비 판매")));
@@ -326,12 +326,21 @@ public class Village implements InventoryHolder {
         p.openInventory(v.inv);
     }
 
-    private static void openShop(Player p, boolean smith) {
+    /** 떠돌이 상인 창 */
+    public static void openWander(Player p) {
+        if (Wander.here() == null) { Fx.bar(p, "&7떠돌이 상인이 떠났어요"); return; }
+        openShop(p, false, true);
+    }
+
+    private static void openShop(Player p, boolean smith) { openShop(p, smith, false); }
+
+    private static void openShop(Player p, boolean smith, boolean wander) {
         PlayerData d = JobRPG.get().data(p);
-        Village v = new Village(smith ? "shop_s" : "shop_m");
-        v.inv = Bukkit.createInventory(v, 36, C.t(smith ? "&8⚒ 장비 구매 &7(내 골드 " + d.gold + "G)" : "&8✦ 상점 &7(내 골드 " + d.gold + "G)"));
+        Village v = new Village(wander ? "shop_w" : smith ? "shop_s" : "shop_m");
+        v.inv = Bukkit.createInventory(v, 36, C.t(wander ? "&5✦ 떠돌이 상인 &7(" + Wander.leftText() + " · " + d.gold + "G)"
+                : smith ? "&8⚒ 장비 구매 &7(내 골드 " + d.gold + "G)" : "&8✦ 상점 &7(내 골드 " + d.gold + "G)"));
         for (int i = 0; i < 36; i++) v.inv.setItem(i, pane());
-        List<Ware> ws = smith ? smithWares(p, d) : merchantWares();
+        List<Ware> ws = wander ? Wander.STOCK : smith ? smithWares(p, d) : merchantWares();
         int[] pos = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25};
         for (int i = 0; i < ws.size() && i < pos.length; i++) {
             Ware w = ws.get(i);
@@ -340,14 +349,16 @@ public class Village implements InventoryHolder {
             List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
             lore.add(C.t(""));
             lore.add(C.t((d.gold >= w.price() ? "&6" : "&c") + "가격: " + w.price() + "G"));
-            lore.add(C.t("&7클릭: 1개 사기" + (smith ? "" : " · 쉬프트+클릭: 5개")));
+            lore.add(C.t(wander ? "&7클릭: 사기 &8(하나뿐!)" : "&7클릭: 1개 사기" + (smith ? "" : " · 쉬프트+클릭: 5개")));
             m.lore(lore);
             show.setItemMeta(m);
             v.inv.setItem(pos[i], show);
             v.wares.put(pos[i], w);
         }
-        v.inv.setItem(31, C.item(Material.ARROW, "&f← 돌아가기", List.of()));
-        v.act.put(31, smith ? "back_s" : "back_m");
+        if (!wander) {
+            v.inv.setItem(31, C.item(Material.ARROW, "&f← 돌아가기", List.of()));
+            v.act.put(31, smith ? "back_s" : "back_m");
+        } else if (ws.isEmpty()) v.inv.setItem(13, C.item(Material.BARRIER, "&7다 팔렸어요!", List.of("&7다음 방문을 기다려 주세요")));
         if (!smith) v.inv.setItem(35, C.item(Material.HOPPER, "&e팔기", List.of("&7아래 내 가방에서 장비·전리품을 클릭하면 팔려요", "&8강화석·물약은 팔 수 없어요")));
         p.openInventory(v.inv);
     }
@@ -388,12 +399,15 @@ public class Village implements InventoryHolder {
             int slot = e.getRawSlot();
             Ware w = v.wares.get(slot);
             if (w != null) {
-                int n = (!v.kind.equals("shop_s") && e.isShiftClick()) ? 5 : 1;
+                boolean wander = v.kind.equals("shop_w");
+                if (wander && (Wander.here() == null || !Wander.STOCK.contains(w))) { Fx.bar(p, "&7이미 팔렸거나 상인이 떠났어요"); p.closeInventory(); return; }
+                int n = (!v.kind.equals("shop_s") && !wander && e.isShiftClick()) ? 5 : 1;
                 int cost = w.price() * n;
                 if (d.gold < cost) { Fx.bar(p, "&c골드가 부족해요 (" + d.gold + " / " + cost + "G)"); p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); return; }
                 d.gold -= cost;
                 for (int i = 0; i < n; i++) {
                     ItemStack give = w.item().clone();
+                    if (wander) Wander.STOCK.remove(w);
                     if (v.kind.equals("shop_s") && Items.isGear(give) && !Items.isWeapon(give)) {
                         // 갑옷은 흉갑 대신 무작위 부위
                         give = Items.armor(Items.Slot.values()[java.util.concurrent.ThreadLocalRandom.current().nextInt(4)], Items.intTag(give, "grade"), Items.intTag(give, "ilv"));
@@ -402,7 +416,7 @@ public class Village implements InventoryHolder {
                 }
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
                 Fx.bar(p, "&a구매 완료 &6-" + cost + "G &7(남은 골드 " + d.gold + "G)");
-                openShop(p, v.kind.equals("shop_s"));
+                openShop(p, v.kind.equals("shop_s"), wander);
                 return;
             }
             String a = v.act.get(slot);
