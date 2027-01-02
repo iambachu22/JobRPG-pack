@@ -36,6 +36,7 @@ public class InputListener implements Listener {
         Fx.later(2, () -> { if (p.isOnline()) pl.sendToMapWorld(p); });
         SkillBook.cleanup(d);
         SkillBook.checkAuto(p);
+        Fx.later(40, () -> { if (p.isOnline()) Trainers.giveTrialWeapon(p); });
         if (d.job == null) {
             p.sendMessage(C.t("&6&l[JobRPG] &e오픈월드에 오신 걸 환영합니다! &f나침반(RPG 메뉴)&e을 우클릭해서 직업을 고르세요."));
         }

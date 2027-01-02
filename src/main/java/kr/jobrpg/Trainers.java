@@ -43,25 +43,25 @@ public class Trainers implements InventoryHolder {
 
     static {
         add("warrior", "투사 가르딘", 0, -190, Material.STONE_BRICKS, Villager.Profession.WEAPONSMITH,
-                "\"전사는 맞으며 큰다. 몬스터 10마리를 망치질로 쓰러뜨리고 와라.\"", 10);
+                "\"전사는 맞으며 큰다. 몬스터 5마리를 망치질로 쓰러뜨리고 와라.\"", 5);
         add("lancer", "창술사 레온", 140, -150, Material.POLISHED_ANDESITE, Villager.Profession.FLETCHER,
-                "\"창끝은 거리를 지배한다. 몬스터 10마리를 처치해 봐라.\"", 10);
+                "\"창끝은 거리를 지배한다. 몬스터 5마리를 처치해 봐라.\"", 5);
         add("tank", "수호기사 브람", 210, -40, Material.COBBLESTONE, Villager.Profession.ARMORER,
-                "\"방패는 동료를 위한 것. 몬스터 12마리를 버텨내며 쓰러뜨려라.\"", 12);
+                "\"방패는 동료를 위한 것. 몬스터 6마리를 버텨내며 쓰러뜨려라.\"", 6);
         add("assassin", "그림자 카엘", 175, 125, Material.DEEPSLATE_TILES, Villager.Profession.LEATHERWORKER,
-                "\"소리 없이, 흔적 없이. 몬스터 10마리를 사냥하고 돌아와.\"", 10);
+                "\"소리 없이, 흔적 없이. 몬스터 5마리를 사냥하고 돌아와.\"", 5);
         add("vampire", "혈작 베라", 60, 220, Material.BLACKSTONE, Villager.Profession.CLERIC,
-                "\"피는 힘이다... 몬스터 10마리의 피를 맛보고 와라.\"", 10);
+                "\"피는 힘이다... 몬스터 5마리의 피를 맛보고 와라.\"", 5);
         add("archer", "사냥꾼 핀", -70, 200, Material.SPRUCE_PLANKS, Villager.Profession.FLETCHER,
-                "\"바람을 읽어라. 몬스터 10마리를 맞히고 와.\"", 10);
+                "\"바람을 읽어라. 몬스터 5마리를 맞히고 와.\"", 5);
         add("sniper", "명사수 아이라", -200, 110, Material.DARK_OAK_PLANKS, Villager.Profession.CARTOGRAPHER,
-                "\"한 발이면 충분하다. 몬스터 8마리를 저격하고 와라.\"", 8);
+                "\"한 발이면 충분하다. 몬스터 4마리를 저격하고 와라.\"", 4);
         add("mage", "마도사 엘린", -215, -50, Material.PURPUR_BLOCK, Villager.Profession.LIBRARIAN,
-                "\"마력은 다루는 자를 시험한다. 몬스터 10마리를 마법으로 태워라.\"", 10);
+                "\"마력은 다루는 자를 시험한다. 몬스터 5마리를 마법으로 태워라.\"", 5);
         add("cleric", "사제 루시엘", -150, -160, Material.QUARTZ_BLOCK, Villager.Profession.CLERIC,
-                "\"빛은 어둠을 물리친다. 몬스터 10마리를 정화하고 오거라.\"", 10);
+                "\"빛은 어둠을 물리친다. 몬스터 5마리를 정화하고 오거라.\"", 5);
         add("prayer", "수도승 무현", -60, -230, Material.SMOOTH_SANDSTONE, Villager.Profession.CLERIC,
-                "\"기도는 마법이 아니다. 믿음으로 싸워라. 몬스터 10마리다.\"", 10);
+                "\"기도는 마법이 아니다. 믿음으로 싸워라. 몬스터 5마리다.\"", 5);
     }
 
     private static NamespacedKey npcKey() { return new NamespacedKey(JobRPG.get(), "npc"); }
@@ -206,6 +206,18 @@ public class Trainers implements InventoryHolder {
         p.openInventory(g.inv);
     }
 
+    /** 입문 시험용 무기: 시험 중에는 직업이 없어도 그 직업 무기를 쓸 수 있음 */
+    public static void giveTrialWeapon(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        if (d.job != null || d.jobQuest == null) return;
+        for (org.bukkit.inventory.ItemStack it : p.getInventory().getContents()) if (Items.canUse(p, it)) return;
+        Items.WType t = Items.WType.ofLine(d.jobQuest);
+        if (t == null) return;
+        p.getInventory().addItem(Items.weapon(t, 0, 1)).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+        if (t == Items.WType.BOW || t == Items.WType.SHORTBOW) p.getInventory().addItem(new org.bukkit.inventory.ItemStack(Material.ARROW));
+        p.sendMessage(C.t("&6[입문 시험] &f수련용 " + t.label + "&f을(를) 받았어요! 손에 들고 싸우세요 &7(시험 중에는 받는 피해 40% 감소)"));
+    }
+
     public static void abandon(Player p) {
         PlayerData d = JobRPG.get().data(p);
         if (d.jobQuest == null) return;
@@ -230,6 +242,7 @@ public class Trainers implements InventoryHolder {
                     if (d.job != null) return;
                     d.jobQuest = g.line;
                     d.jobProg = 0;
+                    giveTrialWeapon(p);
                     p.sendMessage(C.t("&6[입문 시험] &f" + t.name() + " &7" + t.story()));
                     p.sendMessage(C.t("&7몬스터 " + t.target() + "마리를 잡고 돌아오세요. 진행은 메뉴 → 퀘스트에서 볼 수 있어요"));
                     p.playSound(p.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);

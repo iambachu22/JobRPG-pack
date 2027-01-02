@@ -385,7 +385,11 @@ public final class JobRPG extends JavaPlugin {
         apply(p);
         p.setHealth(Fx.maxHp(p));
         Jobs.JobDef j = Jobs.get(jobId);
-        if (first) giveWeapon(p);
+        if (first) {
+            boolean has = false;
+            for (ItemStack it : p.getInventory().getContents()) if (Items.canUse(p, it)) { has = true; break; }
+            if (!has) giveWeapon(p);
+        }
         p.showTitle(Title.title(C.t("&6&l" + j.name()), C.t("&e" + Jobs.tierName(j.tier()) + (first ? " 직업 선택" : " 전직 완료")),
                 Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(600))));
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);

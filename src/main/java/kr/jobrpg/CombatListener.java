@@ -98,6 +98,7 @@ public class CombatListener implements Listener {
                 }
             }
             dmg += Traits.proc(attacker, target, dmg, false);
+            if (d.job == null) dmg = (dmg + 4 + pl.stat(attacker, Stat.AP) * 0.6) * 1.5;   // 초보 보호 (직업 얻기 전, 마법 무기도 잘 맞게)
             dmg = Fx.reduce(target, dmg, DmgType.PHYSICAL) * Fx.markMult(attacker, target) * (d.powerUntil > Fx.now() ? 1.3 : 1.0);
             ev.setDamage(dmg);
             Fx.indicator(target, dmg, DmgType.PHYSICAL, crit);
@@ -123,6 +124,7 @@ public class CombatListener implements Listener {
         long now = Fx.now();
         if (ev.getCause() == EntityDamageEvent.DamageCause.FALL && d.noFallUntil > now) { ev.setCancelled(true); return; }
         double mult = 1;
+        if (d.job == null) mult *= 0.6;   // 초보 보호 (직업 얻기 전)
         if ("tank".equals(Jobs.line(d))) mult *= 1 - (0.10 + 0.05 * Jobs.tier(d));
         if (d.dominateUntil > now) mult *= 0.6;
         if (d.berserkUntil > now) mult *= 1.2;

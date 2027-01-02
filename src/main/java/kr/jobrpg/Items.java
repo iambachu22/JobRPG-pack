@@ -236,7 +236,10 @@ public final class Items {
     /** 이 무기를 이 플레이어가 쓸 수 있나 */
     public static boolean canUse(Player p, ItemStack it) {
         WType t = wtype(it);
-        return t != null && t.line.equals(Jobs.line(JobRPG.get().data(p)));
+        if (t == null) return false;
+        PlayerData d = JobRPG.get().data(p);
+        if (d.job == null) return t.line.equals(d.jobQuest);   // 입문 시험 중이면 그 직업 무기 사용 가능
+        return t.line.equals(Jobs.line(d));
     }
 
     /** 바닐라 무기(RPG 장비가 아닌 칼·활 등)인지 */
