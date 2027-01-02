@@ -424,6 +424,7 @@ public final class Items {
         String msg;
         if (ok) {
             m.getPersistentDataContainer().set(k("enh"), I, enh + 1);
+            pd.maxEnh = Math.max(pd.maxEnh, enh + 1);
             Village.onEnhance(p);
             msg = "&a&l강화 성공! &e+" + (enh + 1);
         } else if (enh >= 10 && ThreadLocalRandom.current().nextInt(100) < 10) {

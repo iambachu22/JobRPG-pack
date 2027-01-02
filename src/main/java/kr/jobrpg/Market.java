@@ -189,6 +189,7 @@ public class Market implements InventoryHolder {
         Player s = Bukkit.getPlayer(l.seller());
         if (s != null) {
             JobRPG.get().data(s).gold += get;
+            JobRPG.get().data(s).marketSales++;
             s.sendMessage(C.t("&6[거래소] &f" + p.getName() + " &7님이 &f" + name(l.item()) + " &7을(를) 샀어요! &6+" + money(get) + "G &8(수수료 5%)"));
             s.playSound(s.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
         } else EARN.merge(l.seller(), get, Long::sum);

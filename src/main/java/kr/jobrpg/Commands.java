@@ -43,6 +43,7 @@ public class Commands implements TabExecutor {
             case "송금" -> pay(p, d, a);
             case "파티" -> Party.command(p, a);
             case "거래소" -> Market.command(p, a);
+            case "칭호" -> Titles.open(p);
             case "결투" -> Arena.duelCommand(p, a);
             case "전직" -> Gui.openAdvance(p);
             case "스탯" -> Gui.openStat(p);

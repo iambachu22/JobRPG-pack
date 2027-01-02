@@ -163,6 +163,7 @@ public class CombatListener implements Listener {
             dmg += Traits.proc(attacker, target, dmg, false);
             if (Village.buff(d, "power")) dmg *= 1.2;
             if (damager instanceof Player) dmg *= Fx.nerf(attacker);
+            { ActiveMob tm = pl.mobs().get(target); dmg *= Titles.dmgMult(d, tm != null && tm.def.boss()); }
             if (d.job == null) dmg = (dmg + 4 + pl.stat(attacker, Stat.AP) * 0.6) * 1.5;   // 초보 보호 (직업 얻기 전, 마법 무기도 잘 맞게)
             dmg = Fx.reduce(target, dmg, DmgType.PHYSICAL) * Fx.markMult(attacker, target) * (d.powerUntil > Fx.now() ? 1.3 : 1.0);
             ev.setDamage(dmg);

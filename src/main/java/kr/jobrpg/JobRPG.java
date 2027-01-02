@@ -71,11 +71,13 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Dungeons.Listen(), this);
         getServer().getPluginManager().registerEvents(new Arena.Listen(), this);
         getServer().getPluginManager().registerEvents(new Market.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Titles.Listen(), this);
+        getServer().getScheduler().runTaskTimer(this, () -> { for (Player p : Bukkit.getOnlinePlayers()) Titles.check(p); }, 60, 100);
         Market.load(this);
         getServer().getScheduler().runTaskTimer(this, Dungeons::tick, 40, 20);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "파티", "결투", "거래소", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "탈것", "파티", "결투", "거래소", "칭호", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }
@@ -257,6 +259,9 @@ public final class JobRPG extends JavaPlugin {
             d.souls = y.getLong("souls");
             d.pvpWins = y.getInt("pvp-wins");
             d.pvpLosses = y.getInt("pvp-losses");
+            d.kills = y.getInt("rec.kills"); d.bossKills = y.getInt("rec.boss"); d.dungeonClears = y.getInt("rec.dungeon");
+            d.maxEnh = y.getInt("rec.enh"); d.marketSales = y.getInt("rec.market");
+            d.titles.addAll(y.getStringList("titles")); d.title = y.getString("title");
             d.mainStep = y.getInt("main.step");
             d.mainProg = y.getInt("main.prog");
             d.jobQuest = y.getString("job-quest.line");
@@ -297,6 +302,9 @@ public final class JobRPG extends JavaPlugin {
         y.set("souls", d.souls);
         y.set("pvp-wins", d.pvpWins);
         y.set("pvp-losses", d.pvpLosses);
+        y.set("rec.kills", d.kills); y.set("rec.boss", d.bossKills); y.set("rec.dungeon", d.dungeonClears);
+        y.set("rec.enh", d.maxEnh); y.set("rec.market", d.marketSales);
+        y.set("titles", new ArrayList<>(d.titles)); y.set("title", d.title);
         y.set("main.step", d.mainStep);
         y.set("main.prog", d.mainProg);
         y.set("job-quest.line", d.jobQuest);
@@ -379,6 +387,7 @@ public final class JobRPG extends JavaPlugin {
         PlayerData d = data(p);
         if (d.level >= Jobs.MAX_LEVEL) return;
         if (Village.buff(d, "exp")) amount *= 1.25;
+        amount *= Titles.xpMult(d);
         d.xp += amount;
         Fx.bar(p, "&b+" + C.num(amount) + " EXP");
         boolean up = false;

@@ -21,6 +21,11 @@ public class PlayerData {
     /** 두 번째 화폐: 영혼석 (보스·강한 몬스터) */
     public long souls = 0;
     public int pvpWins = 0, pvpLosses = 0;
+    /** 칭호·기록 */
+    public int kills, bossKills, dungeonClears, maxEnh, marketSales;
+    public final java.util.Set<String> titles = new java.util.LinkedHashSet<>();
+    public String title;
+    public transient String appliedName;
     /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
     public int mainStep = 0, mainProg = 0;
     /** 직업 입문 시험 중인 직업 줄 (null = 없음) */

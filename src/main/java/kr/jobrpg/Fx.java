@@ -106,6 +106,8 @@ public final class Fx {
         if (t == null || t == src || !t.isValid() || t.isDead()) return;
         if (t instanceof Player tp && !Arena.allowed(src, tp)) return;
         boolean crit = amount >= 3 && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < CombatListener.critChance(pl().data(src));
+        ActiveMob tam = pl().mobs().get(t);
+        amount *= Titles.dmgMult(pl().data(src), tam != null && tam.def.boss());
         double fin = reduce(t, amount, type) * markMult(src, t) * (pl().data(src).powerUntil > now() ? 1.3 : 1.0) * jobBuff(src) * (crit ? 1.5 : 1.0);
         t.setNoDamageTicks(0);
         GUARD = true;

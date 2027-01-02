@@ -23,6 +23,9 @@ commands:
   거래소:
     description: 플레이어 거래소 (/거래소, /거래소 등록 가격)
     aliases: [market, ah]
+  칭호:
+    description: 칭호 고르기
+    aliases: [title, titles]
   송금:
     description: 골드 보내기 (/송금 닉네임 금액)
     aliases: [pay]

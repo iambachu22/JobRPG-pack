@@ -202,6 +202,7 @@ public class Dungeons implements InventoryHolder {
             if (win) {
                 PlayerData pd = JobRPG.get().data(p);
                 pd.gold += d.gold();
+                pd.dungeonClears++;
                 pd.souls += d.souls();
                 JobRPG.get().giveXp(p, d.level() * 40);
                 for (ItemStack it : Items.rollDrops(d.level() + 2, true, null)) p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));

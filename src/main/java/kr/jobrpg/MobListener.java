@@ -122,7 +122,9 @@ public class MobListener implements Listener {
         if (killer != null) {
             pl.giveXp(killer, am.xp);
             Party.shareXp(killer, am.xp);
-            long g = Math.round((2 + am.level * 1.5) * (0.8 + r.nextDouble() * 0.4) * (am.def.boss() ? 15 : 1));
+            pl.data(killer).kills++;
+            if (am.def.boss()) pl.data(killer).bossKills++;
+            long g = Math.round((2 + am.level * 1.5) * (0.8 + r.nextDouble() * 0.4) * (am.def.boss() ? 15 : 1) * Titles.goldMult(pl.data(killer)));
             pl.data(killer).gold += g;
             long soul = am.def.boss() ? 5 + r.nextInt(6) + am.level / 10 : (am.level >= 20 && r.nextDouble() < 0.02 + am.level * 0.0003 ? 1 : 0);
             pl.data(killer).souls += soul;

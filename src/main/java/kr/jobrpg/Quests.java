@@ -168,7 +168,7 @@ public final class Quests {
     // ============================================================ NPC
     public static String npcName(String type) {
         return switch (type) {
-            case "blacksmith" -> "&6&l대장장이 브론 &7[강화·장비·메인 퀘스트]";
+            case "blacksmith" -> "&6&l대장장이 브론 &7[강화·장비]";
             case "merchant" -> "&b&l상인 롤프 &7[상점·반복 의뢰]";
             case "board" -> "&8반복 의뢰 (서브 퀘스트)";
             case "elder" -> "&e&l촌장 할란 &7[메인 퀘스트]";

@@ -68,6 +68,8 @@ public final class Sidebar {
         int need = (int) PlayerData.xpNeed(d.level);
         int pct = d.level >= Jobs.MAX_LEVEL ? 100 : (int) Math.floor(d.xp * 100 / Math.max(1, need));
         lines.add("&7직업 " + (j == null ? "&8없음 (/직업)" : "&f" + j.name()));
+        Titles.Title tt = Titles.of(d);
+        if (tt != null) lines.add("&7칭호 " + tt.name());
         lines.add("&7레벨 &eLv." + d.level + " &8(" + pct + "%)");
         lines.add("&6골드 &f" + String.format("%,d", d.gold) + "G");
         lines.add("&d영혼석 &f" + d.souls);

@@ -48,7 +48,10 @@ public class Village implements InventoryHolder {
 
     private static void m(String title, String story, String npc, Kind kind, String region, int mobLv, int target, int minLevel,
                           double xp, int gold, int stoneTier, int stones, String skill, int weapon, int armor, int hpPot) {
-        MAIN.add(new Main(title, story, npc, kind, region, mobLv, target, minLevel, xp, gold, stoneTier, stones, skill, weapon, armor, hpPot));
+        // 메인 퀘스트는 전부 촌장에게 보고 (대장장이·상인은 메인 퀘스트를 안 받음)
+        story = story.replace("대장장이: ", "촌장: ").replace("상인: ", "촌장: ");
+        if (kind == Kind.BOSS) story += " (보스는 그 지역 보스방에서 봉인 열쇠로 불러내요)";
+        MAIN.add(new Main(title, story, "elder", kind, region, mobLv, target, minLevel, xp, gold, stoneTier, stones, skill, weapon, armor, hpPot));
     }
 
     static {
@@ -56,7 +59,7 @@ public class Village implements InventoryHolder {
                 30, 50, 0, 0, null, -1, -1, 0);
         m("나의 길", "대장장이: \"무기를 만들어 주려면 네 직업부터 알아야지. 마을 밖 곳곳에 직업 스승들이 있다. 찾아가서 시험을 통과해!\" (/직업, /길찾기)", "blacksmith", Kind.JOB, null, 0, 1, 1,
                 60, 100, 0, 0, null, -1, 0, 0);
-        m("상인 롤프", "대장장이: \"물약이 없으면 평원에서도 죽는다. 상인에게 가 봐.\"", "merchant", Kind.TALK, null, 0, 1, 1,
+        m("상인 롤프", "대장장이: \"물약이 없으면 평원에서도 죽는다. 상인에게 물약을 사 두고 나에게 다시 와.\"", "merchant", Kind.TALK, null, 0, 1, 1,
                 40, 50, 0, 0, null, -1, -1, 5);
         m("첫 사냥", "상인: \"초록 평원의 몬스터 10마리만 잡아 와. 전리품은 내가 사 줄게.\"", "merchant", Kind.KILL, "plains", 0, 10, 1,
                 150, 150, 0, 0, null, -1, -1, 0);
@@ -152,7 +155,7 @@ public class Village implements InventoryHolder {
     private static void report(Player p, String npc) {
         PlayerData d = JobRPG.get().data(p);
         Main q = current(d);
-        if (q == null || !q.npc().equals(npc)) return;
+        if (q == null) return;
         if (d.level < q.minLevel()) { Fx.bar(p, "&cLv." + q.minLevel() + " 부터 진행할 수 있어요"); return; }
         if (!ready(p, d)) { Fx.bar(p, "&7" + C.strip(progress(p, d))); return; }
         if (q.skill() != null && Jobs.line(d) == null) { Fx.bar(p, "&c직업이 있어야 받을 수 있어요"); return; }
@@ -319,7 +322,8 @@ public class Village implements InventoryHolder {
         for (int i = 0; i < 27; i++) v.inv.setItem(i, pane());
         v.inv.setItem(4, C.item(Material.GOLD_NUGGET, "&6내 골드: &e" + d.gold + "G", List.of("&7몬스터를 잡거나 전리품을 팔면 모여요")));
         if (q != null) {
-            v.inv.setItem(10, C.item(Material.BOOK, "&7[메인 퀘스트]", List.of("&7메인 퀘스트는 광장 북쪽 &e촌장&7이 줘요", "&f" + q.title() + " &7- " + C.strip(progress(p, d)))));
+            v.inv.setItem(10, C.item(Material.BOOK, "&6[메인 퀘스트]", List.of("&7메인 퀘스트는 광장 북쪽 &e촌장&7이 줘요", "&f" + q.title() + " &7- " + C.strip(progress(p, d)), "", "&e클릭: 여기서 보고하기")));
+            v.act.put(10, "main");
         }
         if (!smith) {
             v.inv.setItem(20, C.item(Material.HOPPER, "&e&l장비·전리품 팔기", List.of("&7판매 상자에 넣고 닫으면 팔려요", "&7무기·갑옷·몬스터 재료", "", "&e클릭")));
@@ -359,6 +363,7 @@ public class Village implements InventoryHolder {
         v.inv.setItem(11, C.item(Material.FILLED_MAP, "&a&l마을 안내", List.of("&6대장장이 &7강화·장비·신화 제작", "&b상인 &7상점·판매·탈것·반복 의뢰",
                 "&c던전 문지기 &7던전 입장", "&6도박사 &7장비 상자", "&b연금술사 &7물약·주문서", "&4투기장 관리인 &7PvP")));
         v.inv.setItem(15, C.item(Material.COMPASS, "&b&l메인 퀘스트 길찾기", List.of("&7목적지로 안내해요", "", "&e클릭"))); v.act.put(15, "nav");
+        v.inv.setItem(22, C.item(Material.NAME_TAG, "&6&l칭호", List.of("&7업적을 달성하면 칭호가 열려요", "&7채팅·탭 목록에 보여요", "", "&e클릭"))); v.act.put(22, "titles");
         p.openInventory(v.inv);
     }
 
@@ -633,6 +638,7 @@ public class Village implements InventoryHolder {
             if (a.equals("sellbox")) { openSellBox(p); return; }
             if (v.kind.equals("elder")) {
                 if (a.equals("main")) { report(p, "elder"); openElder(p); }
+                if (a.equals("titles")) { Titles.open(p); return; }
                 else if (a.equals("nav")) Nav.open(p);
                 return;
             }
