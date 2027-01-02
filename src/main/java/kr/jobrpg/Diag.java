@@ -38,8 +38,8 @@ public class Diag implements Listener {
 
     @EventHandler
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
-        String url = pl.getConfig().getString("resource-pack.url", "");
-        String sha = pl.getConfig().getString("resource-pack.sha1", "");
+        String url = pl.getConfig().getString("resource-pack.url");
+        String sha = pl.getConfig().getString("resource-pack.sha1");
         if (url == null || url.isBlank()) return;
         Player p = e.getPlayer();
         byte[] hash = hex(sha);
