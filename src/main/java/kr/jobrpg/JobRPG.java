@@ -59,11 +59,14 @@ public final class JobRPG extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new Trainers.Listen(), this);
         getServer().getPluginManager().registerEvents(new Nav.Listen(), this);
         getServer().getPluginManager().registerEvents(new Menu.Listen(), this);
+        getServer().getPluginManager().registerEvents(new Keys.Listen(this), this);
+        getServer().getPluginManager().registerEvents(new Keys.Gui(), this);
+        getServer().getPluginManager().registerEvents(new Status.Listen(), this);
         Wander.start(this);
         getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
 
         Commands cmd = new Commands(this);
-        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "rpg"}) {
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "길찾기", "상태창", "지갑", "송금", "키설정", "rpg"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
         }
@@ -151,12 +154,32 @@ public final class JobRPG extends JavaPlugin {
                 getLogger().info("마을 NPC 를 대장장이·상인으로 바꿨습니다");
             }, 40L);
         }
+        NamespacedKey key4 = new NamespacedKey(this, "setup4");
+        if (!w.getPersistentDataContainer().has(key4, org.bukkit.persistence.PersistentDataType.BYTE)
+                && w.getPersistentDataContainer().has(new NamespacedKey(this, "setup3"), org.bukkit.persistence.PersistentDataType.BYTE)) {
+            // NPC 를 리소스팩 모델로 바꿈 (마을 + 스승 캠프 다시 세우기)
+            final org.bukkit.World fw = w;
+            w.getChunkAt(0, -1).addPluginChunkTicket(this);
+            w.getChunkAt(-1, -1).addPluginChunkTicket(this);
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                Quests.removeNpcNear(new org.bukkit.Location(fw, 0, MapGenerator.VILLAGE_Y + 1, -9), 20);
+                org.bukkit.Location[] st = VillageBuilder.stands(fw);
+                Quests.spawnNpc(st[0], "blacksmith");
+                Quests.spawnNpc(st[1], "merchant");
+                Trainers.buildAll(fw);
+                fw.getChunkAt(0, -1).removePluginChunkTicket(this);
+                fw.getChunkAt(-1, -1).removePluginChunkTicket(this);
+                fw.getPersistentDataContainer().set(key4, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                getLogger().info("NPC 를 새 모델로 바꿨습니다");
+            }, 80L);
+        }
         NamespacedKey key3 = new NamespacedKey(this, "setup3");
         if (!w.getPersistentDataContainer().has(key3, org.bukkit.persistence.PersistentDataType.BYTE)) {
             final org.bukkit.World fw = w;
             Bukkit.getScheduler().runTaskLater(this, () -> {
                 Trainers.buildAll(fw);
                 fw.getPersistentDataContainer().set(key3, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                fw.getPersistentDataContainer().set(key4, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
             }, 60L);
         }
         try { WorldMaps.init(this); } catch (Exception ex) { getLogger().warning("지도 아이템 준비 실패: " + ex); }
@@ -204,10 +227,12 @@ public final class JobRPG extends JavaPlugin {
             for (Stat s : Stat.values()) d.alloc[s.ordinal()] = y.getInt("stats." + s.name());
             d.faith = y.getDouble("faith");
             d.gold = y.getLong("gold");
+            d.souls = y.getLong("souls");
             d.mainStep = y.getInt("main.step");
             d.mainProg = y.getInt("main.prog");
             d.jobQuest = y.getString("job-quest.line");
             d.jobProg = y.getInt("job-quest.prog");
+            d.keyMode = Math.max(0, Math.min(2, y.getInt("settings.keys", 0)));
             d.showHud = y.getBoolean("settings.hud", true);
             d.showDamage = y.getBoolean("settings.damage", true);
             d.skills.addAll(y.getStringList("skills"));
@@ -233,10 +258,12 @@ public final class JobRPG extends JavaPlugin {
         for (Stat s : Stat.values()) y.set("stats." + s.name(), d.alloc[s.ordinal()]);
         y.set("faith", d.faith);
         y.set("gold", d.gold);
+        y.set("souls", d.souls);
         y.set("main.step", d.mainStep);
         y.set("main.prog", d.mainProg);
         y.set("job-quest.line", d.jobQuest);
         y.set("job-quest.prog", d.jobProg);
+        y.set("settings.keys", d.keyMode);
         y.set("settings.hud", d.showHud);
         y.set("settings.damage", d.showDamage);
         y.set("skills", new ArrayList<>(d.skills));
@@ -426,13 +453,12 @@ public final class JobRPG extends JavaPlugin {
             Jobs.JobDef j = Jobs.get(d.job);
             if (j != null) {
                 if ("prayer".equals(j.line())) sb.append("&e+").append((int) d.faith).append(" ");
-                String[] keys = {"Q", "F", "sQ", "sF"};
                 for (int i = 0; i < 4; i++) {
                     if (d.slots[i] == null) continue;
                     long left = d.cooldowns.getOrDefault(d.slots[i], 0L) - Fx.now();
                     Skills.Skill sk = Skills.get(d.slots[i]);
                     boolean noMana = sk != null && d.mana < Skills.manaCost(sk);
-                    sb.append("&8[&f").append(keys[i]).append("&8]").append(left > 0 ? "&c" + (left / 1000 + 1) + "s" : noMana ? "&9MP" : "&aOK").append(" ");
+                    sb.append("&8[&f").append(Keys.shortLabel(p, d, i)).append("&8]").append(left > 0 ? "&c" + (left / 1000 + 1) + "s" : noMana ? "&9MP" : "&aOK").append(" ");
                 }
             } else sb.append("&7/job");
             if (d.points > 0) sb.append("&6*").append(d.points);

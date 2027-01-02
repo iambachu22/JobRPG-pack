@@ -176,7 +176,7 @@ public final class Quests {
     }
 
     public static void spawnNpc(Location l, String type) {
-        l.getWorld().spawn(l, Villager.class, v -> {
+        Villager npc = l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, type);
             v.setProfession(type.equals("blacksmith") ? Villager.Profession.WEAPONSMITH : Villager.Profession.CARTOGRAPHER);
             v.setAI(false);
@@ -186,6 +186,40 @@ public final class Quests {
             v.setRemoveWhenFarAway(false);
             v.customName(C.t(npcName(type)));
             v.setCustomNameVisible(true);
+        });
+        dress(npc, type, npcName(type).replace(" &7[", "\n&7["));
+    }
+
+    /** NPC 를 리소스팩 모델로 꾸밈: 바탕 주민은 투명, 그 자리에 모델 + 이름표 */
+    public static void dress(org.bukkit.entity.LivingEntity base, String model, String name) {
+        base.setInvisible(true);
+        base.setCustomNameVisible(false);
+        Location l = base.getLocation();
+        float yaw = l.getYaw();
+        float sc = 1.15f;
+        Location dl = l.clone();
+        dl.setYaw(yaw + 180);
+        dl.setPitch(0);
+        l.getWorld().spawn(dl, org.bukkit.entity.ItemDisplay.class, d -> {
+            ItemStack it = new ItemStack(Material.PAPER);
+            var m = it.getItemMeta();
+            m.setItemModel(NamespacedKey.fromString("jobrpg:npc/" + model));
+            it.setItemMeta(m);
+            d.setItemStack(it);
+            d.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.NONE);
+            d.setBillboard(org.bukkit.entity.Display.Billboard.FIXED);
+            d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(0, 0.5f * sc, 0), new org.joml.Quaternionf(),
+                    new org.joml.Vector3f(sc, sc, sc), new org.joml.Quaternionf()));
+            d.setPersistent(true);
+            d.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, "part");
+        });
+        l.getWorld().spawn(l.clone().add(0, 2.15, 0), org.bukkit.entity.TextDisplay.class, t -> {
+            t.text(C.t(name));
+            t.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+            t.setShadowed(true);
+            t.setBackgroundColor(org.bukkit.Color.fromARGB(90, 0, 0, 0));
+            t.setPersistent(true);
+            t.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, "part");
         });
     }
 
@@ -217,6 +251,7 @@ public final class Quests {
             for (Entity en : e.getEntities()) {
                 String t = npcType(en);
                 if ("master".equals(t) || "board".equals(t)) en.remove();
+                else if ("part".equals(t) && Wander.here() == null && Math.abs(en.getLocation().getX() - 0.5) < 2 && Math.abs(en.getLocation().getZ() - 13.5) < 2) en.remove();
                 else Wander.cleanup(en);
             }
         }

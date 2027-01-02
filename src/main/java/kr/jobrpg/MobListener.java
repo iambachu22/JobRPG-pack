@@ -101,14 +101,17 @@ public class MobListener implements Listener {
             }
             e.getDrops().add(it);
         }
-        e.getDrops().addAll(Items.rollDrops(am.level, am.def.boss()));
+        e.getDrops().addAll(Items.rollDrops(am.level, am.def.boss(), am.regionId));
         Fx.particle(ent.getLocation().add(0, ent.getHeight() / 2, 0), Particle.POOF, 20, 0.4, 0.05);
         Player killer = ent.getKiller();
         if (killer != null) {
             pl.giveXp(killer, am.xp);
             long g = Math.round((2 + am.level * 1.5) * (0.8 + r.nextDouble() * 0.4) * (am.def.boss() ? 15 : 1));
             pl.data(killer).gold += g;
-            Fx.bar(killer, "&b+" + C.num(am.xp) + " EXP  &6+" + g + "G");
+            long soul = am.def.boss() ? 5 + r.nextInt(6) + am.level / 10 : (am.level >= 20 && r.nextDouble() < 0.02 + am.level * 0.0003 ? 1 : 0);
+            pl.data(killer).souls += soul;
+            Fx.bar(killer, "&b+" + C.num(am.xp) + " EXP  &6+" + g + "G" + (soul > 0 ? "  &d+" + soul + " 영혼석" : ""));
+            if (soul > 0 && !am.def.boss()) killer.playSound(killer.getLocation(), org.bukkit.Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.4f);
             Quests.onKill(killer, am);
             Village.onKill(killer, am);
             Trainers.onKill(killer, am);

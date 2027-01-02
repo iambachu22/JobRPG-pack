@@ -113,6 +113,7 @@ public class InputListener implements Listener {
         if (!pl.isJobWeapon(p, it)) return;
         e.setCancelled(true);   // 직업 무기는 버려지지 않음
         PlayerData d = pl.data(p);
+        if (d.keyMode != 0) return;
         if (d.invDropTick == p.getWorld().getFullTime()) return;
         Skills.cast(p, d, p.isSneaking() ? 2 : 0);
     }
@@ -122,6 +123,7 @@ public class InputListener implements Listener {
         Player p = e.getPlayer();
         if (!pl.isJobWeapon(p, p.getInventory().getItemInMainHand())) return;
         e.setCancelled(true);
+        if (pl.data(p).keyMode != 0) return;
         Skills.cast(p, pl.data(p), p.isSneaking() ? 3 : 1);
     }
 }

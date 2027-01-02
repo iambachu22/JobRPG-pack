@@ -71,6 +71,23 @@ def biped(m, o):
     if w == "bow": m.b((13, 5, 4), (14, 17, 5), "#6b4a2b")
     if w == "scythe": m.b((13, 0, 7.5), (14, 24, 8.5), "#3a2a2a"); m.b((13, 22, 0), (14, 24, 8), "#b8c0c8")
     if "shield" in o: m.b((-0.5, 6, 4.5), (1, 15, 11.5), "accent")
+    # ---- NPC 용 장식
+    if "beard" in o: m.b((5, 13, 4.4), (11, 17.5, 5.6), "#7a4a2a"); m.b((6, 11.5, 4.6), (10, 13, 5.4), "#7a4a2a")
+    if "whitebeard" in o: m.b((5, 12.5, 4.4), (11, 17.5, 5.6), "#e8e4dc"); m.b((6.5, 10.5, 4.6), (9.5, 12.5, 5.4), "#e8e4dc")
+    if "apron" in o: m.b((4.5, 4, 5.1), (11.5, 14, 5.6), "#5a3a22"); m.b((4.2, 11, 5.2), (11.8, 11.8, 10.8), "#3a2a1a")
+    if "backpack" in o: m.b((4.8, 8, 10.5), (11.2, 14.5, 13.5), "#8a5a32"); m.b((5.5, 14.5, 11), (10.5, 16, 13), "#c89a5a")
+    if "robe" in o: m.b((3.8, 0, 5.2), (12.2, 8, 10.8), "main")
+    if "wizard" in o:
+        m.b((3, 21, 3), (13, 22, 13), "accent"); m.b((5, 22, 5), (11, 25, 11), "accent")
+        m.b((6.2, 25, 6.2), (9.8, 28, 9.8), "accent", R(-22.5, "x", (8, 25, 8))); m.b((7, 27.5, 7.5), (9, 30, 9.5), "accent", R(-22.5, "x", (8, 27, 8)))
+    if "wide_hat" in o: m.b((1.5, 21, 1.5), (14.5, 21.8, 14.5), "accent"); m.b((5, 21.8, 5), (11, 24, 11), "accent"); m.b((5, 21.8, 4.9), (11, 22.6, 11.1), "#d94a3a")
+    if "glasses" in o: m.mirror((5.3, 17.2, 4.5), (7.7, 19.2, 4.8), "#3a3a44")
+    if "halo" in o: m.b((5, 23, 5), (11, 23.6, 11), "#ffe36a")
+    if "beads" in o:
+        for x in (5, 6.5, 8, 9.5): m.b((x, 12.5 - abs(x - 7.2) * 0.6, 4.9), (x + 1, 13.5 - abs(x - 7.2) * 0.6, 5.5), "#8a4a2a")
+    if w == "hammer": m.b((13, 3, 7.5), (14, 16, 8.5), "#6b4a2b"); m.b((12, 14, 5.5), (15, 18, 10.5), "#8a8f9a")
+    if w == "coin": m.b((12.8, 9, 6.5), (14.8, 12, 9.5), "#c89a3a"); m.b((13.2, 12, 7.3), (14.4, 12.8, 8.7), "#f5c542")
+    if w == "book": m.b((12.5, 8, 6), (15, 11.5, 10), "#7a2a3a"); m.b((12.7, 8.3, 6.2), (14.8, 11.2, 9.8), "#f2e6c8")
 
 def quadruped(m, o):
     long = "lizard" in o
@@ -317,6 +334,24 @@ def build_model(mid, d):
     model = {"textures": {"t": f"jobrpg:item/mob/{mid}", "particle": f"jobrpg:item/mob/{mid}"}, "elements": elements}
     return model, atlas
 
+# ============================================================ NPC (마을·스승) 모델
+NPCS = {
+    "blacksmith": (P("#6a4a32", "#3a2a1e", skin="#d9a27a", accent="#3a3a44", eye="#2a2a2a"), {"beard": 1, "apron": 1, "bandana": 1, "weapon": "hammer"}),
+    "merchant": (P("#2f6a4a", "#5a3a22", skin="#e0b090", accent="#4a2a6a", eye="#2a2a2a"), {"wide_hat": 1, "backpack": 1, "glasses": 1, "weapon": "coin"}),
+    "wander": (P("#4a3a7a", "#2a2440", skin="#c89a7a", accent="#6a4aa8", eye="#ffd34a"), {"hood": 1, "backpack": 1, "cape": 1, "weapon": "staff"}),
+    "trainer_warrior": (P("#8a3a2a", "#3a2a2a", skin="#d9a27a", accent="#8a8f9a", eye="#2a2a2a"), {"helmet": 1, "pauldron": 1, "beard": 1, "weapon": "club"}),
+    "trainer_lancer": (P("#2a4a8a", "#2a2a3a", skin="#e0b090", accent="#b8c0c8", eye="#2a2a2a"), {"helmet": 1, "cape": 1, "weapon": "spear"}),
+    "trainer_tank": (P("#7a7f8a", "#4a4f5a", skin="#d9a27a", accent="#2a4aa8", eye="#2a2a2a"), {"helmet": 1, "pauldron": 1, "shield": 1, "weapon": "sword"}),
+    "trainer_assassin": (P("#2a2a32", "#1a1a20", skin="#d0a080", accent="#3a2a4a", eye="#c84aff"), {"hood": 1, "bandana": 1, "cape": 1, "weapon": "sword"}),
+    "trainer_vampire": (P("#5a1a2a", "#1a1014", skin="#e8dcd8", accent="#a8142a", eye="#ff2a3a"), {"cape": 1, "crown": 1, "weapon": "scythe"}),
+    "trainer_archer": (P("#3a6a2a", "#5a4026", skin="#e0b090", accent="#2f5a1f", eye="#2a2a2a"), {"hood": 1, "weapon": "bow"}),
+    "trainer_sniper": (P("#5a4a32", "#3a2a1e", skin="#d9a27a", accent="#3a3024", eye="#2a2a2a"), {"wide_hat": 1, "cape": 1, "weapon": "bow"}),
+    "trainer_mage": (P("#3a2a8a", "#2a1a5a", skin="#e0b090", accent="#5a3ac8", eye="#2a2a2a"), {"wizard": 1, "robe": 1, "whitebeard": 1, "weapon": "staff"}),
+    "trainer_cleric": (P("#e8e4dc", "#c8c0b0", skin="#e0b090", accent="#f5c542", eye="#2a2a2a"), {"robe": 1, "halo": 1, "weapon": "book"}),
+    "trainer_prayer": (P("#d9822a", "#a85a1a", skin="#d9a27a", accent="#8a4a2a", eye="#2a2a2a"), {"robe": 1, "beads": 1}),
+}
+
+
 def main():
     if os.path.exists(PACK): shutil.rmtree(PACK)
     A = os.path.join(PACK, "assets", "jobrpg")
@@ -327,6 +362,13 @@ def main():
     # 투명 모델 (원거리 몹의 활 숨기기용)
     json.dump({"textures": {}, "elements": []}, open(os.path.join(A, "models/misc/empty.json"), "w"))
     json.dump({"model": {"type": "minecraft:model", "model": "jobrpg:misc/empty"}}, open(os.path.join(A, "items/empty.json"), "w"))
+    os.makedirs(os.path.join(A, "items/npc"), exist_ok=True)
+    os.makedirs(os.path.join(A, "models/npc"), exist_ok=True)
+    for nid, (pal, opts) in NPCS.items():
+        model, atlas = build_model("npc_" + nid, dict(pal=pal, tpl="biped", opts=opts))
+        json.dump(model, open(os.path.join(A, f"models/npc/{nid}.json"), "w"), separators=(",", ":"))
+        atlas.save(os.path.join(A, f"textures/item/mob/npc_{nid}.png"))
+        json.dump({"model": {"type": "minecraft:model", "model": f"jobrpg:npc/{nid}"}}, open(os.path.join(A, f"items/npc/{nid}.json"), "w"))
     for mid, d in MOBS.items():
         model, atlas = build_model(mid, d)
         json.dump(model, open(os.path.join(A, f"models/mob/{mid}.json"), "w"), separators=(",", ":"))

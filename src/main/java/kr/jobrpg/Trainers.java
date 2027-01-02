@@ -113,7 +113,7 @@ public class Trainers implements InventoryHolder {
         Location l = new Location(w, cx + 0.5, y + 1, cz - 1 + 0.5);
         l.setYaw(0);
         for (var e : w.getNearbyEntities(l, 6, 6, 6)) if (Quests.npcType(e) != null) e.remove();
-        w.spawn(l, Villager.class, v -> {
+        Villager npc = w.spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, "trainer:" + t.line());
             v.setProfession(t.prof());
             v.setAI(false);
@@ -125,6 +125,8 @@ public class Trainers implements InventoryHolder {
             v.customName(C.t("&6&l" + (j == null ? "" : j.name()) + " 스승 &f" + t.name()));
             v.setCustomNameVisible(true);
         });
+        Jobs.JobDef jj = Jobs.get(t.line());
+        Quests.dress(npc, "trainer_" + t.line(), "&6&l" + (jj == null ? "" : jj.name()) + " 스승\n&f" + t.name());
     }
 
     // ============================================================ 시험

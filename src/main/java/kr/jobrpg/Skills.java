@@ -56,7 +56,7 @@ public final class Skills {
     public static void cast(Player p, PlayerData d, int slot) {
         String id = d.slots[slot];
         if (id == null || !d.skills.contains(id)) {
-            Fx.bar(p, "&7[" + SkillBook.KEYS[slot] + "] 에 넣은 스킬이 없습니다 &8· 메뉴 → 스킬");
+            Fx.bar(p, "&7[" + Keys.label(p, d, slot) + "] 에 넣은 스킬이 없습니다 &8· 메뉴 → 스킬");
             return;
         }
         if (d.channeling) return;

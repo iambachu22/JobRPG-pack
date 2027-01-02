@@ -50,31 +50,35 @@ public final class Items {
         }
     }
 
-    public static final String[] GRADE = {"일반", "고급", "희귀", "영웅", "전설"};
-    public static final String[] GRADE_COLOR = {"&f", "&a", "&9", "&5", "&6"};
-    private static final double[] GRADE_MUL = {1.0, 1.3, 1.7, 2.2, 3.0};
+    public static final String[] GRADE = {"일반", "고급", "희귀", "영웅", "전설", "신화"};
+    public static final String[] GRADE_COLOR = {"&f", "&a", "&9", "&5", "&6", "&c"};
+    private static final double[] GRADE_MUL = {1.0, 1.3, 1.7, 2.2, 3.0, 4.2};
 
     private static final String[][] WEAPON_NAMES = {
-            {"사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라"},
-            {"견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나"},
-            {"병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그"},
-            {"녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴"},
-            {"나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"},
-            {"낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"},
-            {"나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"},
-            {"초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드"},
-            {"견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스"},
-            {"녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨"},
+            {"사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라", "별을 쏘는 활"},
+            {"견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나", "천상의 지팡이 세라핌"},
+            {"병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그", "궁니르"},
+            {"녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴", "공허의 송곳니"},
+            {"나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄", "세계수 절단자"},
+            {"낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴", "신의 계시록"},
+            {"나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르", "라그나로크 파쇄추"},
+            {"초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드", "바람의 왕 실피온"},
+            {"견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스", "창세의 봉"},
+            {"녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨", "종말의 수확자"},
     };
-    private static final String[] METAL = {"STONE", "IRON", "IRON", "DIAMOND", "NETHERITE"};
+    private static final String[] METAL = {"STONE", "IRON", "IRON", "DIAMOND", "NETHERITE", "NETHERITE"};
 
     public enum Slot { HELMET("투구", 0.6), CHESTPLATE("흉갑", 1.0), LEGGINGS("각반", 0.8), BOOTS("장화", 0.5);
         final String label; final double mul;
         Slot(String label, double mul) { this.label = label; this.mul = mul; }
     }
-    private static final String[] ARMOR_MAT = {"LEATHER", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE"};
+    /** 갑옷 세트 (gen_armor.py 의 SETS 순서) */
+    private static final String[] ARMOR_MAT = {"LEATHER", "CHAINMAIL", "IRON", "DIAMOND", "NETHERITE", "LEATHER", "CHAINMAIL", "IRON", "NETHERITE", "NETHERITE"};
+    public static final int[] SET_GRADE = {0, 1, 2, 3, 4, 1, 2, 3, 4, 5};
+    /** 지역별 전용 세트 (그 지역 몹이 가끔 떨어뜨림) */
+    public static final java.util.Map<String, Integer> REGION_SET = java.util.Map.of("desert", 5, "swamp", 6, "frost", 7, "inferno", 8);
     /** 갑옷 세트 이름 (몬스터 드롭) — gen_armor.py 의 SETS 와 같은 순서 */
-    public static final String[] ARMOR_NAME = {"방랑자의", "수비대", "푸른 기사의", "황혼의", "용린"};
+    public static final String[] ARMOR_NAME = {"방랑자의", "수비대", "푸른 기사의", "황혼의", "용린", "사막 유목민의", "늪지 사냥꾼의", "서리 감시자의", "화염 기사의", "천공의"};
 
     public static final String[] STONE_NAME = {"", "강화석", "상급 강화석", "전설 강화석"};
     private static final String[] STONE_COLOR = {"", "&7", "&d", "&6"};
@@ -131,18 +135,25 @@ public final class Items {
         return it;
     }
 
+    /** 등급으로 갑옷 (그 등급 기본 세트) */
     public static ItemStack armor(Slot slot, int grade, int lv) {
-        ItemStack it = new ItemStack(mat(ARMOR_MAT[grade] + "_" + slot.name(), Material.LEATHER_CHESTPLATE));
+        return armorSet(slot, grade >= 5 ? 9 : Math.max(0, grade), lv);
+    }
+
+    public static ItemStack armorSet(Slot slot, int set, int lv) {
+        int grade = SET_GRADE[set];
+        ItemStack it = new ItemStack(mat(ARMOR_MAT[set] + "_" + slot.name(), Material.LEATHER_CHESTPLATE));
         ItemMeta m = it.getItemMeta();
         PersistentDataContainer pc = m.getPersistentDataContainer();
         pc.set(k("gear"), S, "armor");
         pc.set(k("grade"), I, grade);
         pc.set(k("ilv"), I, lv);
         pc.set(k("enh"), I, 0);
-        pc.set(k("name"), S, ARMOR_NAME[grade] + " " + slot.label);
+        pc.set(k("name"), S, ARMOR_NAME[set] + " " + slot.label);
+        pc.set(k("set"), I, set);
         double mul = lvMul(lv) * GRADE_MUL[grade] * slot.mul;
         // 리소스팩 모양: 아이콘 + 입었을 때 모습
-        m.setItemModel(NamespacedKey.fromString("jobrpg:armor/" + grade + "_" + slot.name().toLowerCase()));
+        m.setItemModel(NamespacedKey.fromString("jobrpg:armor/" + set + "_" + slot.name().toLowerCase()));
         org.bukkit.inventory.meta.components.EquippableComponent eq = m.getEquippable();
         eq.setSlot(switch (slot) {
             case HELMET -> org.bukkit.inventory.EquipmentSlot.HEAD;
@@ -150,13 +161,22 @@ public final class Items {
             case LEGGINGS -> org.bukkit.inventory.EquipmentSlot.LEGS;
             case BOOTS -> org.bukkit.inventory.EquipmentSlot.FEET;
         });
-        eq.setModel(NamespacedKey.fromString("jobrpg:armor_" + grade));
+        eq.setModel(NamespacedKey.fromString("jobrpg:armor_" + set));
         m.setEquippable(eq);
         pc.set(k("s_HP"), D, round(8 * mul));
         pc.set(k("s_DEF"), D, round(6 * mul));
         pc.set(k("s_MR"), D, round(4 * mul));
         if (grade >= 1) pc.set(k("s_REGEN"), D, round(0.15 * mul));
         if (grade >= 3) pc.set(k("s_SPEED"), D, round(2 * slot.mul * (grade - 2)));
+        // 세트 특징
+        switch (set) {
+            case 5 -> pc.set(k("s_SPEED"), D, round(3 * slot.mul));                 // 사막: 빠름
+            case 6 -> pc.set(k("s_REGEN"), D, round(0.35 * mul));                  // 늪지: 재생
+            case 7 -> pc.set(k("s_MR"), D, round(8 * mul));                        // 서리: 마법방어
+            case 8 -> pc.set(k("s_AD"), D, round(2 * mul));                        // 화염: 공격
+            case 9 -> { pc.set(k("s_AP"), D, round(2 * mul)); pc.set(k("s_AD"), D, round(2 * mul)); }   // 천공
+            default -> {}
+        }
         m.setUnbreakable(true);
         it.setItemMeta(m);
         render(it);
@@ -273,22 +293,31 @@ public final class Items {
     }
 
     // ============================================================ 드롭
-    public static int rollGrade(boolean boss) {
+    public static int rollGrade(boolean boss) { return rollGrade(boss, 1); }
+
+    public static int rollGrade(boolean boss, int mobLevel) {
         double r = ThreadLocalRandom.current().nextDouble() * 100;
+        if (boss && mobLevel >= 60 && r < 2) return 5;          // 신화: 높은 레벨 보스만, 아주 드물게
         if (boss) return r < 10 ? 4 : r < 40 ? 3 : 2;
         return r < 1 ? 4 : r < 5 ? 3 : r < 15 ? 2 : r < 40 ? 1 : 0;
     }
 
-    public static List<ItemStack> rollDrops(int mobLevel, boolean boss) {
+    public static List<ItemStack> rollDrops(int mobLevel, boolean boss) { return rollDrops(mobLevel, boss, null); }
+
+    public static List<ItemStack> rollDrops(int mobLevel, boolean boss, String region) {
         List<ItemStack> out = new ArrayList<>();
         ThreadLocalRandom r = ThreadLocalRandom.current();
         if (boss || r.nextDouble() < 0.07) {
             WType t = WType.values()[r.nextInt(WType.values().length)];
-            out.add(weapon(t, rollGrade(boss), mobLevel));
+            out.add(weapon(t, rollGrade(boss, mobLevel), mobLevel));
         }
         if (boss || r.nextDouble() < 0.06) {
             Slot s = Slot.values()[r.nextInt(Slot.values().length)];
-            out.add(armor(s, rollGrade(boss), mobLevel));
+            int g = rollGrade(boss, mobLevel);
+            Integer rs = region == null ? null : REGION_SET.get(region);
+            // 그 지역 전용 세트: 등급이 맞으면 절반 확률로
+            if (rs != null && (SET_GRADE[rs] == g || (boss && r.nextBoolean())) && r.nextBoolean()) out.add(armorSet(s, rs, mobLevel));
+            else out.add(armor(s, g, mobLevel));
         }
         if (r.nextDouble() < (boss ? 1 : 0.20)) out.add(stone(1, boss ? 3 + r.nextInt(3) : 1));
         if (mobLevel >= 20 && r.nextDouble() < (boss ? 0.8 : 0.06)) out.add(stone(2, boss ? 1 + r.nextInt(2) : 1));

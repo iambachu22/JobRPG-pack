@@ -33,15 +33,16 @@ public class Menu implements InventoryHolder {
     record Tile(String id, int c, int r, int w, int h) {}
 
     private static final List<List<Tile>> PAGES = List.of(
-            List.of(new Tile("info", 0, 0, 2, 1), new Tile("close", 8, 0, 1, 1),
-                    new Tile("job", 0, 1, 3, 2), new Tile("skill", 3, 1, 3, 2), new Tile("stat", 6, 1, 3, 2),
-                    new Tile("journal", 0, 3, 3, 2), new Tile("enhance", 3, 3, 3, 2), new Tile("nav", 6, 3, 3, 2),
-                    new Tile("advance", 0, 5, 2, 1), new Tile("map", 2, 5, 2, 1), new Tile("settings", 4, 5, 2, 1),
-                    new Tile("help", 6, 5, 2, 1), new Tile("next", 8, 5, 1, 1)),
-            List.of(new Tile("prev", 0, 0, 1, 1), new Tile("close", 8, 0, 1, 1),
-                    new Tile("region", 0, 1, 3, 2), new Tile("boss", 3, 1, 3, 2), new Tile("rank", 6, 1, 3, 2),
-                    new Tile("wander", 0, 3, 3, 2), new Tile("story", 3, 3, 3, 2), new Tile("weapon", 6, 3, 3, 2),
-                    new Tile("journal", 0, 5, 3, 1), new Tile("skill", 3, 5, 3, 1), new Tile("enhance", 6, 5, 3, 1)));
+            List.of(new Tile("close", 8, 0, 1, 1),
+                    new Tile("status", 0, 1, 2, 2), new Tile("job", 2, 1, 2, 2), new Tile("skill", 4, 1, 2, 2), new Tile("stat", 6, 1, 2, 2),
+                    new Tile("enhance", 0, 3, 2, 2), new Tile("journal", 2, 3, 2, 2), new Tile("nav", 4, 3, 2, 2), new Tile("map", 6, 3, 2, 2),
+                    new Tile("advance", 0, 5, 3, 1), new Tile("keys", 3, 5, 3, 1), new Tile("help", 6, 5, 3, 1),
+                    new Tile("tab0", 8, 1, 1, 2), new Tile("tab1", 8, 3, 1, 2)),
+            List.of(new Tile("close", 8, 0, 1, 1),
+                    new Tile("region", 0, 1, 2, 2), new Tile("boss", 2, 1, 2, 2), new Tile("rank", 4, 1, 2, 2), new Tile("wander", 6, 1, 2, 2),
+                    new Tile("story", 0, 3, 2, 2), new Tile("weapon", 2, 3, 2, 2), new Tile("wallet", 4, 3, 2, 2), new Tile("settings", 6, 3, 2, 2),
+                    new Tile("journal", 0, 5, 3, 1), new Tile("skill", 3, 5, 3, 1), new Tile("enhance", 6, 5, 3, 1),
+                    new Tile("tab0", 8, 1, 1, 2), new Tile("tab1", 8, 3, 1, 2)));
 
     private static final Key GUI = Key.key("jobrpg", "gui");
     private static final Key HUD = Key.key("jobrpg", "hud");
@@ -107,8 +108,12 @@ public class Menu implements InventoryHolder {
                 return ghost("&6&l" + p.getName(), l);
             }
             case "close" -> { return ghost("&c닫기", List.of()); }
-            case "next" -> { return ghost("&a다음 쪽 ▶", List.of()); }
-            case "prev" -> { return ghost("&a◀ 이전 쪽", List.of()); }
+            case "tab0" -> { return ghost("&c캐릭터", List.of("&7상태창 · 직업 · 스킬 · 스탯 · 장비")); }
+            case "tab1" -> { return ghost("&b세계", List.of("&7사냥터 · 보스 · 랭킹 · 상인 · 지갑")); }
+            case "status" -> { return ghost("&9&l상태창", List.of("&7능력치와 장비를 한눈에", "", "&e클릭")); }
+            case "keys" -> { return ghost("&e&l스킬 키 설정", List.of("&7지금: &f" + Keys.MODE_NAME[d.keyMode], "&7Q·F / 숫자키 / 클릭 콤보", "", "&e클릭")); }
+            case "wallet" -> { return ghost("&6&l지갑", List.of("&6골드 &f" + String.format("%,d", d.gold) + "G", "&d영혼석 &f" + d.souls + "개", "",
+                    "&7골드: 몬스터·퀘스트·판매", "&7영혼석: 보스·강한 몬스터 (대장장이 신화 제작)", "&7친구에게 보내기: &f/송금 닉네임 금액")); }
             case "job" -> {
                 if (j == null) return ghost("&6&l직업", List.of("&7아직 직업이 없어요", "&7마을 밖 직업 스승을 찾아가 시험을 통과하세요", "", "&e클릭: 직업 스승 목록"));
                 return ghost("&6&l직업 · " + j.name(), List.of("&7" + Jobs.tierName(j.tier()) + " 직업", "&7직업은 바꿀 수 없어요", "", "&e클릭: 전직 창"));
@@ -221,8 +226,11 @@ public class Menu implements InventoryHolder {
             p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.6f);
             switch (a) {
                 case "close" -> p.closeInventory();
-                case "next" -> open(p, g.page + 1);
-                case "prev" -> open(p, g.page - 1);
+                case "tab0" -> open(p, 0);
+                case "tab1" -> open(p, 1);
+                case "status" -> Status.open(p);
+                case "keys" -> Keys.open(p);
+                case "wallet" -> { p.closeInventory(); Commands.wallet(p); }
                 case "job" -> { if (d.job == null) Gui.openJob(p); else Gui.openAdvance(p); }
                 case "advance" -> { if (d.job == null) Gui.openJob(p); else Gui.openAdvance(p); }
                 case "skill" -> Gui.openSkills(p);

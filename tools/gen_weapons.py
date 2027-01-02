@@ -9,19 +9,19 @@ S = 256          # 작업 크기
 N = 64           # 결과 크기
 TYPES = ["hammer", "spear", "axe", "dagger", "scythe", "shortbow", "bow", "wand", "staff", "tome"]
 NAMES = {
-    "hammer": ["나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"],
-    "spear": ["병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그"],
-    "axe": ["나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"],
-    "dagger": ["녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴"],
-    "scythe": ["녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨"],
-    "shortbow": ["초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드"],
-    "bow": ["사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라"],
-    "wand": ["견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스"],
-    "staff": ["견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나"],
-    "tome": ["낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"],
+    "hammer": ["나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르", "라그나로크 파쇄추"],
+    "spear": ["병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그", "궁니르"],
+    "axe": ["나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄", "세계수 절단자"],
+    "dagger": ["녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴", "공허의 송곳니"],
+    "scythe": ["녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨", "종말의 수확자"],
+    "shortbow": ["초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드", "바람의 왕 실피온"],
+    "bow": ["사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라", "별을 쏘는 활"],
+    "wand": ["견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스", "창세의 봉"],
+    "staff": ["견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나", "천상의 지팡이 세라핌"],
+    "tome": ["낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴", "신의 계시록"],
 }
-GRADES = ["일반", "고급", "희귀", "영웅", "전설"]
-GRADE_RGB = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60)]
+GRADES = ["일반", "고급", "희귀", "영웅", "전설", "신화"]
+GRADE_RGB = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60), (255, 80, 90)]
 
 WOOD = [(122, 82, 48), (92, 60, 34)]
 DARKWOOD = [(70, 46, 38), (46, 30, 26)]
@@ -494,7 +494,39 @@ def tome(a, g):
         a.disc((x, y), 7, mc)
 
 
+def mythic(kind, pulling=False):
+    """신화: 전설 모양을 붉은·보랏빛 우주색으로 다시 칠하고 별빛 후광"""
+    import colorsys
+    base = draw(kind, 4, pulling)
+    px = base.load()
+    out = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    o = out.load()
+    # 후광 (뒤쪽 원)
+    for y in range(N):
+        for x in range(N):
+            dd = math.hypot(x - 40, y - 24)
+            if 21 <= dd <= 23 and (x + y) % 2 == 0: o[x, y] = (200, 60, 120, 255)
+    for y in range(N):
+        for x in range(N):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            if sat > 0.25 and l > 0.15:
+                t = y / N
+                h = (0.95 - 0.12 * t) % 1.0      # 진홍 → 보라
+                sat = min(1, sat + 0.2)
+            rr, gg, bb = colorsys.hls_to_rgb(h, l, sat)
+            o[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), 255)
+    for (x, y) in ((6, 10), (58, 52), (12, 56), (52, 6), (30, 4)):
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= x + dx < N and 0 <= y + dy < N and o[x + dx, y + dy][3] == 0:
+                o[x + dx, y + dy] = (255, 230, 255, 255) if (dx, dy) == (0, 0) else (255, 120, 200, 255)
+    return out
+
+
 def draw(kind, g, pulling=False):
+    if g == 5:
+        return mythic(kind, pulling)
     a = Art()
     if kind == "dagger": dagger(a, g)
     elif kind == "hammer": hammer(a, g)
@@ -528,7 +560,7 @@ def build(assets):
     sprites = {}
     for kind in TYPES:
         bowish = kind in ("bow", "shortbow")
-        for g in range(5):
+        for g in range(6):
             nm = f"{kind}_{g}"
             im = draw(kind, g)
             sprites[nm] = im
@@ -566,16 +598,16 @@ def preview(sprites, out, traits=None):
     font = ImageFont.truetype(FONT, 15); small = ImageFont.truetype(FONT, 12); tiny = ImageFont.truetype(FONT, 11)
     title = ImageFont.truetype(FONT, 22)
     cw, ch, top, left = 200, 176, 90, 110
-    W, H = left + cw * 5 + 20, top + ch * len(TYPES) + 40
+    W, H = left + cw * 6 + 20, top + ch * len(TYPES) + 40
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
-    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 10직업 x 5등급 · 무기마다 고유 효과", font=title, fill=(255, 230, 160))
-    for g in range(5):
+    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 10직업 x 6등급 · 무기마다 고유 효과", font=title, fill=(255, 230, 160))
+    for g in range(6):
         d.text((left + g * cw + cw // 2, top - 20), GRADES[g], font=font, fill=GRADE_RGB[g], anchor="mm")
     for r, kind in enumerate(TYPES):
         y0 = top + r * ch
         d.multiline_text((18, y0 + 55), LABELS[kind], font=font, fill=(230, 230, 230), spacing=6)
-        for g in range(5):
+        for g in range(6):
             x0 = left + g * cw
             d.rounded_rectangle((x0 + 6, y0 + 4, x0 + cw - 6, y0 + ch - 8), 10, fill=(44, 42, 52), outline=GRADE_RGB[g], width=2)
             big = sprites[f"{kind}_{g}"].resize((112, 112), Image.NEAREST)
@@ -598,6 +630,6 @@ if __name__ == "__main__":
     order = ["bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe"]
     if os.path.exists(src):
         names = re.findall(r't\(Kind\.\w+, [\d.]+, [\d.]+, "([^"]+)"', open(src, encoding="utf-8").read())
-        for i, n in enumerate(names[:50]):
-            traits[f"{order[i // 5]}_{i % 5}"] = "✦ " + n
+        for i, n in enumerate(names[:60]):
+            traits[f"{order[i // 6]}_{i % 6}"] = "◆ " + n
     preview(s, sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "weapon-designs.png"), traits)

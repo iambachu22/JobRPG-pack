@@ -244,8 +244,8 @@ public class Village implements InventoryHolder {
         if (it == null) return 0;
         if (Items.isGear(it)) {
             int g = Items.intTag(it, "grade"), e = Items.intTag(it, "enh"), lv = Items.intTag(it, "ilv");
-            int[] base = {15, 50, 180, 700, 2500};
-            return (int) (base[Math.max(0, Math.min(4, g))] * (1 + lv * 0.04) * (1 + e * 0.25)) * it.getAmount();
+            int[] base = {15, 50, 180, 700, 2500, 9000};
+            return (int) (base[Math.max(0, Math.min(5, g))] * (1 + lv * 0.04) * (1 + e * 0.25)) * it.getAmount();
         }
         if (it.hasItemMeta() && it.getItemMeta().hasDisplayName() && !Items.isGear(it) && Items.stoneTier(it) == 0
                 && !it.getItemMeta().getPersistentDataContainer().has(key("consum"), PersistentDataType.STRING))
@@ -253,7 +253,20 @@ public class Village implements InventoryHolder {
         return 0;
     }
 
-    public record Ware(ItemStack item, int price) {}
+    public record Ware(ItemStack item, int price, int souls) {
+        public Ware(ItemStack item, int price) { this(item, price, 0); }
+    }
+
+    private static List<Ware> soulWares(PlayerData d) {
+        List<Ware> l = new ArrayList<>();
+        int lv = Math.max(1, d.level);
+        Items.WType t = Items.WType.ofLine(Jobs.line(d));
+        if (t != null) l.add(new Ware(Items.weapon(t, 5, lv), 20000, 30));
+        l.add(new Ware(Items.armorSet(Items.Slot.CHESTPLATE, 9, lv), 12000, 20));
+        l.add(new Ware(Items.stone(3, 1), 0, 8));
+        l.add(new Ware(Items.stone(2, 3), 0, 3));
+        return l;
+    }
 
     private static List<Ware> merchantWares() {
         List<Ware> l = new ArrayList<>();
@@ -315,6 +328,8 @@ public class Village implements InventoryHolder {
             v.act.put(14, "shop");
             v.inv.setItem(16, C.item(Material.NETHER_STAR, "&d&l직업 · 전직", List.of("&7직업이 없으면 스승 찾아가기", "&7직업이 있으면 전직 창")));
             v.act.put(16, "job");
+            v.inv.setItem(22, C.item(Material.AMETHYST_CLUSTER, "&c&l신화 제작 &7(영혼석)", List.of("&7영혼석 + 골드로 신화 장비·전설 강화석", "&d내 영혼석: " + d.souls + "개", "", "&e클릭")));
+            v.act.put(22, "soul");
         } else {
             v.inv.setItem(12, C.item(Material.EMERALD, "&a&l상점", List.of("&7물약·화살·강화석 구매", "&7전리품·장비 판매")));
             v.act.put(12, "shop");
@@ -333,6 +348,32 @@ public class Village implements InventoryHolder {
     }
 
     private static void openShop(Player p, boolean smith) { openShop(p, smith, false); }
+
+    private static void openSoulShop(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        Village v = new Village("shop_soul");
+        v.inv = Bukkit.createInventory(v, 36, C.t("&4⚒ 신화 제작 &7(영혼석 " + d.souls + " · " + d.gold + "G)"));
+        for (int i = 0; i < 36; i++) v.inv.setItem(i, pane());
+        List<Ware> ws = soulWares(d);
+        int[] pos = {11, 12, 14, 15};
+        for (int i = 0; i < ws.size() && i < pos.length; i++) {
+            Ware w = ws.get(i);
+            ItemStack show = w.item().clone();
+            ItemMeta m = show.getItemMeta();
+            List<net.kyori.adventure.text.Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
+            lore.add(C.t(""));
+            lore.add(C.t((d.souls >= w.souls() ? "&d" : "&c") + "영혼석 " + w.souls() + "개" + (w.price() > 0 ? (d.gold >= w.price() ? " &6+ " : " &c+ ") + w.price() + "G" : "")));
+            lore.add(C.t("&7클릭: 제작"));
+            m.lore(lore);
+            show.setItemMeta(m);
+            v.inv.setItem(pos[i], show);
+            v.wares.put(pos[i], w);
+        }
+        if (Jobs.line(d) == null) v.inv.setItem(13, C.item(Material.BARRIER, "&7직업이 있어야 신화 무기를 만들 수 있어요", List.of()));
+        v.inv.setItem(31, C.item(Material.ARROW, "&f← 돌아가기", List.of()));
+        v.act.put(31, "back_s");
+        p.openInventory(v.inv);
+    }
 
     private static void openShop(Player p, boolean smith, boolean wander) {
         PlayerData d = JobRPG.get().data(p);
@@ -398,6 +439,20 @@ public class Village implements InventoryHolder {
             }
             int slot = e.getRawSlot();
             Ware w = v.wares.get(slot);
+            if (w != null && v.kind.equals("shop_soul")) {
+                if (d.souls < w.souls() || d.gold < w.price()) { Fx.bar(p, "&c영혼석이나 골드가 부족해요"); p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); return; }
+                d.souls -= w.souls();
+                d.gold -= w.price();
+                ItemStack give = w.item().clone();
+                if (Items.isGear(give) && !Items.isWeapon(give))
+                    give = Items.armorSet(Items.Slot.values()[java.util.concurrent.ThreadLocalRandom.current().nextInt(4)], 9, Math.max(1, d.level));
+                p.getInventory().addItem(give).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+                p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1f, 0.8f);
+                if (Items.isGear(give) && Items.intTag(give, "grade") >= 5)
+                    Bukkit.broadcast(C.t("&c&l[신화] &f" + p.getName() + " &7님이 " + C.plain(give.getItemMeta().displayName()) + " &7을(를) 만들었습니다!"));
+                openSoulShop(p);
+                return;
+            }
             if (w != null) {
                 boolean wander = v.kind.equals("shop_w");
                 if (wander && (Wander.here() == null || !Wander.STOCK.contains(w))) { Fx.bar(p, "&7이미 팔렸거나 상인이 떠났어요"); p.closeInventory(); return; }
@@ -425,6 +480,7 @@ public class Village implements InventoryHolder {
             switch (a) {
                 case "main" -> { report(p, smith ? "blacksmith" : "merchant"); open(p, v.kind); }
                 case "enhance" -> Gui.openEnhance(p);
+                case "soul" -> openSoulShop(p);
                 case "shop" -> openShop(p, smith);
                 case "job" -> { if (d.job == null) Gui.openJob(p); else Gui.openAdvance(p); }
                 case "board" -> Gui.openQuests(p, "board");

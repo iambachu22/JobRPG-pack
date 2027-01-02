@@ -36,12 +36,42 @@ public class Commands implements TabExecutor {
             }
             case "메뉴" -> Gui.openMain(p);
             case "길찾기" -> Nav.open(p);
+            case "상태창" -> Status.open(p);
+            case "키설정" -> Keys.open(p);
+            case "지갑" -> wallet(p);
+            case "송금" -> pay(p, d, a);
             case "전직" -> Gui.openAdvance(p);
             case "스탯" -> Gui.openStat(p);
             case "스킬" -> skills(p, d);
             default -> { return false; }
         }
         return true;
+    }
+
+    /** 지갑 보기 */
+    public static void wallet(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        p.sendMessage(C.t("&6&l===== 지갑 ====="));
+        p.sendMessage(C.t("&6골드 &f" + String.format("%,d", d.gold) + "G &8(몬스터·퀘스트·전리품 판매)"));
+        p.sendMessage(C.t("&d영혼석 &f" + d.souls + "개 &8(보스·Lv.20 이상 몬스터 → 대장장이 신화 제작)"));
+        p.sendMessage(C.t("&7친구에게 골드 보내기: &f/송금 닉네임 금액"));
+    }
+
+    /** 골드 보내기 */
+    private void pay(Player p, PlayerData d, String[] a) {
+        if (a.length < 2) { p.sendMessage(C.t("&c사용법: /송금 닉네임 금액")); return; }
+        Player to = org.bukkit.Bukkit.getPlayerExact(a[0]);
+        if (to == null) { p.sendMessage(C.t("&c접속 중인 플레이어만 받을 수 있어요: " + a[0])); return; }
+        if (to == p) { p.sendMessage(C.t("&c자신에게는 보낼 수 없어요")); return; }
+        long amt;
+        try { amt = Long.parseLong(a[1].replace(",", "")); } catch (NumberFormatException ex) { p.sendMessage(C.t("&c금액은 숫자로 써 주세요")); return; }
+        if (amt <= 0) { p.sendMessage(C.t("&c1G 이상 보내야 해요")); return; }
+        if (d.gold < amt) { p.sendMessage(C.t("&c골드가 부족해요 (가진 골드 " + String.format("%,d", d.gold) + "G)")); return; }
+        d.gold -= amt;
+        pl.data(to).gold += amt;
+        p.sendMessage(C.t("&6[송금] &f" + to.getName() + "&7님에게 &6" + String.format("%,d", amt) + "G &7보냈어요 (남은 골드 " + String.format("%,d", d.gold) + "G)"));
+        to.sendMessage(C.t("&6[송금] &f" + p.getName() + "&7님이 &6" + String.format("%,d", amt) + "G &7를 보냈어요!"));
+        to.playSound(to.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.2f);
     }
 
     private void info(Player p, PlayerData d) {
@@ -64,7 +94,7 @@ public class Commands implements TabExecutor {
         p.sendMessage(C.t("&6&m        &r &6&l스킬 &6&m        &r &7(직업 무기를 들고 사용 · 키 설정은 메뉴 → 스킬)"));
         for (int i = 0; i < 4; i++) {
             Skills.Skill sk = d.slots[i] == null ? null : Skills.get(d.slots[i]);
-            p.sendMessage(C.t("&a[" + SkillBook.KEYS[i] + "] " + (sk == null ? "&8빈 칸" : "&f" + sk.name() + " &8(재사용 " + sk.cooldown() + "초)")));
+            p.sendMessage(C.t("&a[" + Keys.label(p, d, i) + "] " + (sk == null ? "&8빈 칸" : "&f" + sk.name() + " &8(재사용 " + sk.cooldown() + "초)")));
         }
         p.sendMessage(C.t("&7습득 현황:"));
         for (SkillBook.Entry e : SkillBook.entries(d)) {
@@ -123,6 +153,12 @@ public class Commands implements TabExecutor {
                 pl.mobs().spawn(def, p.getLocation().add(p.getLocation().getDirection().setY(0).normalize().multiply(3)), lv, reg == null ? null : reg.id());
                 s.sendMessage(C.t("&a" + def.display() + " &aLv." + lv + " 소환"));
             }
+            case "골드", "영혼석" -> {
+                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg " + a[0] + " <수량>")); return true; }
+                long n = parse(a[1], 0);
+                if (a[0].equals("골드")) pl.data(p).gold += n; else pl.data(p).souls += n;
+                s.sendMessage(C.t("&a" + a[0] + " +" + n));
+            }
             case "떠돌이" -> { Wander.arrive(); s.sendMessage(C.t("&d떠돌이 상인을 불렀습니다")); }
             case "스승캠프" -> { if (pl.mapWorld() != null) Trainers.buildAll(pl.mapWorld()); s.sendMessage(C.t("&a직업 스승 캠프를 다시 지었습니다")); }
             case "진단" -> {
@@ -137,16 +173,16 @@ public class Commands implements TabExecutor {
                 s.sendMessage(C.t("&7살아있는 커스텀 몹: " + pl.mobs().activeCount()));
             }
             case "장비" -> {
-                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|hammer|shortbow|wand|scythe|armor|stone> [등급0~4 / 강화석1~3] [레벨]")); return true; }
+                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|hammer|shortbow|wand|scythe|armor|stone> [등급0~5 / 갑옷 세트0~9 / 강화석1~3] [레벨]")); return true; }
                 int g = a.length > 2 ? parse(a[2], 0) : 0;
                 int lv = a.length > 3 ? parse(a[3], 1) : pl.data(p).level;
                 org.bukkit.inventory.ItemStack it;
                 if (a[1].equalsIgnoreCase("stone")) it = Items.stone(Math.max(1, Math.min(3, g == 0 ? 1 : g)), 16);
-                else if (a[1].equalsIgnoreCase("armor")) it = Items.armor(Items.Slot.values()[java.util.concurrent.ThreadLocalRandom.current().nextInt(4)], Math.max(0, Math.min(4, g)), lv);
+                else if (a[1].equalsIgnoreCase("armor")) it = Items.armorSet(Items.Slot.values()[java.util.concurrent.ThreadLocalRandom.current().nextInt(4)], Math.max(0, Math.min(9, g)), lv);
                 else {
                     Items.WType t;
                     try { t = Items.WType.valueOf(a[1].toUpperCase()); } catch (IllegalArgumentException ex) { s.sendMessage(C.t("&c종류 오류")); return true; }
-                    it = Items.weapon(t, Math.max(0, Math.min(4, g)), lv);
+                    it = Items.weapon(t, Math.max(0, Math.min(5, g)), lv);
                 }
                 p.getInventory().addItem(it);
                 s.sendMessage(C.t("&a지급 완료"));
@@ -181,8 +217,9 @@ public class Commands implements TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] a) {
         List<String> out = new ArrayList<>();
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
+        if (cmd.getName().equals("송금") && a.length == 1) for (org.bukkit.entity.Player o : org.bukkit.Bukkit.getOnlinePlayers()) out.add(o.getName());
         if (!cmd.getName().equals("rpg")) return out;
-        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "떠돌이", "스승캠프", "정리", "리로드"));
+        if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "떠돌이", "스승캠프", "골드", "영혼석", "정리", "리로드"));
         else if (a.length == 2 && a[0].equals("npc")) out.addAll(List.of("대장장이", "상인", "삭제"));
         else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe", "armor", "stone"));
         else if (a.length == 2 && a[0].equals("소환")) out.addAll(pl.mobs().mobs.keySet());

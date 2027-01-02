@@ -282,8 +282,8 @@ public class Gui implements InventoryHolder {
         for (int i = 0; i < 4; i++) {
             String id = d.slots[i];
             Skills.Skill sk = id == null ? null : Skills.get(id);
-            if (sk == null) g.put(slotPos[i], C.item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "&7[" + SkillBook.KEYS[i] + "] 빈 칸", List.of("&8스킬을 골라서 넣으세요")), "slot" + i);
-            else g.put(slotPos[i], C.item(slotMat[i], "&a[" + SkillBook.KEYS[i] + "] &f" + sk.name(), List.of("&8재사용 " + sk.cooldown() + "초" + (Skills.manaCost(sk) > 0 ? " · &9마나 " + (int) Skills.manaCost(sk) : ""), "&7클릭: " + (sel != null ? "고른 스킬로 바꾸기" : "비우기"))), "slot" + i);
+            if (sk == null) g.put(slotPos[i], C.item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "&7[" + Keys.label(p, JobRPG.get().data(p), i) + "] 빈 칸", List.of("&8스킬을 골라서 넣으세요")), "slot" + i);
+            else g.put(slotPos[i], C.item(slotMat[i], "&a[" + Keys.label(p, JobRPG.get().data(p), i) + "] &f" + sk.name(), List.of("&8재사용 " + sk.cooldown() + "초" + (Skills.manaCost(sk) > 0 ? " · &9마나 " + (int) Skills.manaCost(sk) : ""), "&7클릭: " + (sel != null ? "고른 스킬로 바꾸기" : "비우기"))), "slot" + i);
         }
         List<SkillBook.Entry> es = SkillBook.entries(d);
         int[] pos = {37, 38, 39, 41, 42, 43};
@@ -301,7 +301,7 @@ public class Gui implements InventoryHolder {
             if (have) {
                 int k = -1;
                 for (int x = 0; x < 4; x++) if (e.skill().equals(d.slots[x])) k = x;
-                l.add(k >= 0 ? "&a[" + SkillBook.KEYS[k] + "] 에 장착 중" : "&e클릭해서 고르기");
+                l.add(k >= 0 ? "&a[" + Keys.label(p, JobRPG.get().data(p), k) + "] 에 장착 중" : "&e클릭해서 고르기");
                 g.put(pos[i], C.item(e.skill().equals(sel) ? Material.GLOWSTONE_DUST : e.quest() ? Material.WRITTEN_BOOK : Material.ENCHANTED_BOOK,
                         (e.skill().equals(sel) ? "&e▶ " : "&b") + sk.name(), l), "sk:" + e.skill());
             } else {
@@ -397,6 +397,7 @@ public class Gui implements InventoryHolder {
         for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
         g.put(11, C.item(d.showHud ? Material.LIME_DYE : Material.GRAY_DYE, "&f하단 정보 표시(HUD): " + (d.showHud ? "&a켜짐" : "&c꺼짐"), List.of("&7체력·레벨·스킬 쿨타임 표시", "&e클릭해서 바꾸기")), "hud");
         g.put(15, C.item(d.showDamage ? Material.LIME_DYE : Material.GRAY_DYE, "&f피해 숫자 표시: " + (d.showDamage ? "&a켜짐" : "&c꺼짐"), List.of("&7때릴 때 뜨는 숫자", "&e클릭해서 바꾸기")), "dmg");
+        g.put(13, C.item(Material.LEAD, "&f스킬 키 방식: &b" + Keys.MODE_NAME[d.keyMode], List.of("&7Q·F / 숫자키 / 클릭 콤보", "&e클릭해서 바꾸기")), "keys");
         g.put(22, back(), "back");
         p.openInventory(g.inv);
     }
@@ -561,6 +562,7 @@ public class Gui implements InventoryHolder {
                 }
                 case SETTINGS -> {
                     if (key.equals("back")) { openMain(p); return; }
+                    if (key.equals("keys")) { Keys.open(p); return; }
                     if (key.equals("hud")) d.showHud = !d.showHud;
                     if (key.equals("dmg")) d.showDamage = !d.showDamage;
                     p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.2f);

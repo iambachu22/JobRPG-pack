@@ -18,11 +18,17 @@ public class PlayerData {
     /** 현재 마나 (최대치는 Stat.MP) */
     public double mana = 50;
     public long gold = 0;
+    /** 두 번째 화폐: 영혼석 (보스·강한 몬스터) */
+    public long souls = 0;
     /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
     public int mainStep = 0, mainProg = 0;
     /** 직업 입문 시험 중인 직업 줄 (null = 없음) */
     public String jobQuest;
     public int jobProg = 0;
+    /** 스킬 키 방식 0=Q·F 1=숫자키 2=클릭 콤보 */
+    public int keyMode = 0;
+    public final StringBuilder combo = new StringBuilder();
+    public long comboAt, rightTick;
     /** 길찾기 목적지 */
     public org.bukkit.Location navLoc;
     public String navName;

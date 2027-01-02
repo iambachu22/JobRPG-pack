@@ -54,7 +54,7 @@ public final class SkillBook {
         if (s == null || !d.skills.add(skillId)) return;
         int slot = -1;
         for (int i = 0; i < 4; i++) if (d.slots[i] == null) { d.slots[i] = skillId; slot = i; break; }
-        p.showTitle(Title.title(C.t("&b&l새 스킬 습득!"), C.t("&f" + s.name() + (slot >= 0 ? " &7→ [" + KEYS[slot] + "]" : " &7(메뉴 → 스킬에서 키에 넣으세요)")),
+        p.showTitle(Title.title(C.t("&b&l새 스킬 습득!"), C.t("&f" + s.name() + (slot >= 0 ? " &7→ [" + Keys.label(p, JobRPG.get().data(p), slot) + "]" : " &7(메뉴 → 스킬에서 키에 넣으세요)")),
                 Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(2200), Duration.ofMillis(500))));
         p.sendMessage(C.t("&b[스킬] &f" + s.name() + " &8- " + s.desc()));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.6f);

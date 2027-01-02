@@ -9,7 +9,15 @@ SETS = [  # 이름, 기본색, 어두운색, 밝은색, 장식색, 보석
     ("푸른 기사의", (70, 110, 190), (36, 62, 120), (140, 180, 240), (230, 190, 80), (120, 220, 255)),
     ("황혼의", (70, 44, 100), (36, 22, 54), (130, 90, 170), (200, 120, 255), (230, 140, 255)),
     ("용린", (230, 170, 50), (150, 90, 20), (255, 230, 140), (200, 40, 40), (255, 60, 50)),
+    ("사막 유목민의", (214, 180, 120), (150, 110, 64), (240, 218, 170), (60, 110, 180), None),
+    ("늪지 사냥꾼의", (84, 110, 64), (46, 66, 36), (130, 160, 96), (140, 100, 60), (160, 230, 90)),
+    ("서리 감시자의", (190, 220, 240), (110, 150, 190), (240, 250, 255), (90, 130, 200), (140, 230, 255)),
+    ("화염 기사의", (90, 40, 30), (46, 18, 14), (150, 70, 50), (255, 130, 30), (255, 200, 60)),
+    ("천공의", (240, 240, 250), (170, 180, 210), (255, 255, 255), (255, 210, 90), (90, 220, 255)),
 ]
+# 세트별: (등급, 무늬 스타일) — 스타일 0 가죽, 1 사슬, 2 판금, 3 룬, 4 비늘
+SET_GRADE = [0, 1, 2, 3, 4, 1, 2, 3, 4, 5]
+SET_STYLE = [0, 1, 2, 3, 4, 0, 1, 2, 3, 4]
 SLOTS = ["helmet", "chestplate", "leggings", "boots"]
 
 
@@ -115,8 +123,9 @@ class Painter:
                 if c: self.px(x, y, c)
 
 
-def equip_layers(g):
-    name, base, dark, hi, acc, gem = SETS[g]
+def equip_layers(si):
+    name, base, dark, hi, acc, gem = SETS[si]
+    g = SET_STYLE[si]
     gem = gem or acc
     L1, L2 = Painter(), Painter()
 
@@ -251,6 +260,47 @@ def equip_layers(g):
     if g == 3 or g == 4:   # 허리 천 (앞)
         for y in range(bby + 14, bby + 24):
             for x in range(bbx + 5, bbx + 11): L2.px(x, y, lerp(acc, (0, 0, 0), 0.35))
+    # ---------------- 세트만의 장식
+    if si == 5:   # 사막 유목민: 터번 + 얼굴 가리개 천
+        for fname, box in FACES["head"].items():
+            L1.plate(box, acc, lerp(acc, (0, 0, 0), 0.4), lerp(acc, (255, 255, 255), 0.4), 0, 4 if fname != "top" else None)
+        for y in range(fy + 10, fy + 16):
+            for x in range(fx + 1, fx + 15): L1.px(x, y, lerp(base, hi, 0.3))
+        for x in range(fx + 3, fx + 13): L1.px(x, fy + 8, (20, 14, 10)); L1.px(x, fy + 9, (20, 14, 10))
+    elif si == 6:  # 늪지 사냥꾼: 이끼 망토 조각
+        import random as _r
+        rr = _r.Random(6)
+        for fname in ("front", "back", "right", "left"):
+            for box in (FACES["body"][fname], FACES["arm"][fname]):
+                x0, y0, x1, y1 = [v * K for v in box]
+                for _ in range((x1 - x0) * 2):
+                    L1.px(rr.randrange(x0, x1), rr.randrange(y0, y0 + 8), rr.choice([(70, 120, 50), (100, 150, 60), gem]))
+    elif si == 7:  # 서리 감시자: 털 목깃 + 털 장화
+        for fname in ("front", "back", "right", "left"):
+            L1.plate(FACES["body"][fname], (245, 245, 250), (200, 205, 215), (255, 255, 255), 0, 2)
+            L1.plate(FACES["leg"][fname], (245, 245, 250), (200, 205, 215), (255, 255, 255), 8, 9)
+        L1.plate(FACES["body"]["top"], (245, 245, 250), (200, 205, 215), (255, 255, 255))
+    elif si == 8:  # 화염 기사: 아래에서 타오르는 불꽃 + 뿔
+        import random as _r
+        rr = _r.Random(8)
+        for fname in ("front", "back", "right", "left"):
+            for pt, box, yr in ((L1, FACES["body"][fname], 8), (L2, FACES["leg"][fname], 6)):
+                x0, y0, x1, y1 = [v * K for v in box]
+                for x in range(x0, x1):
+                    h = rr.randint(2, yr)
+                    for k in range(h):
+                        t = k / max(1, h)
+                        pt.px(x, y1 - 1 - k - (0 if pt is L1 else 4 * K), lerp((255, 220, 80), acc, t) if k < h - 1 else (255, 90, 20))
+        for x in (fx + 1, fx + 2, fx + 13, fx + 14):
+            for k in range(3): L1.px(x, fy + k, (40, 20, 16))
+    elif si == 9:  # 천공: 금빛 날개 문장 + 하늘빛 선
+        for i in range(7):
+            L1.px(bx + 7 - i, by + 5 + i // 2, acc); L1.px(bx + 8 + i, by + 5 + i // 2, acc)
+            L1.px(bx + 7 - i, by + 6 + i // 2, lerp(acc, (255, 255, 255), 0.4)); L1.px(bx + 8 + i, by + 6 + i // 2, lerp(acc, (255, 255, 255), 0.4))
+        for fname in ("front", "back", "right", "left"):
+            L1.hline(FACES["arm"][fname], 12, gem)
+            L2.vline(FACES["leg"][fname], 3, gem, 2, 18)
+        for x in range(fx, fx + 16): L1.px(x, fy, gem)
     return L1.im, L2.im
 
 
@@ -278,8 +328,9 @@ def worn_preview(g):
     return out
 
 
-def icon(g, slot):
-    base, dark, hi, acc, gem = SETS[g][1:]
+def icon(si, slot):
+    base, dark, hi, acc, gem = SETS[si][1:]
+    g = SET_STYLE[si]
     im = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     def P(pts, c): d.polygon(pts, fill=c + (255,))
@@ -335,7 +386,7 @@ def build(assets_root):
                 "textures/item/armor", "models/item/armor", "items/armor"):
         os.makedirs(os.path.join(A, sub), exist_ok=True)
     icons = {}
-    for g in range(5):
+    for g in range(len(SETS)):
         aid = f"armor_{g}"
         l1, l2 = equip_layers(g)
         l1.save(os.path.join(A, f"textures/entity/equipment/humanoid/{aid}.png"))
@@ -359,14 +410,17 @@ def preview(icons, out):
     F = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
     font = ImageFont.truetype(F, 15); title = ImageFont.truetype(F, 22)
     names = ["투구", "흉갑", "각반", "장화"]
-    rgb = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60)]
-    W, H = 900, 90 + 5 * 130
+    grgb = [(230, 230, 230), (120, 220, 120), (100, 160, 255), (190, 110, 255), (255, 190, 60), (255, 80, 90)]
+    rgb = [grgb[SET_GRADE[i]] for i in range(len(SETS))]
+    gname = ["일반", "고급", "희귀", "영웅", "전설", "신화"]
+    W, H = 900, 90 + len(SETS) * 130
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
     d.text((20, 18), "JobRPG 갑옷 세트 (몬스터 드롭 · 모든 직업 착용) · 오른쪽 = 입은 모습", font=title, fill=(255, 230, 160))
-    for g in range(5):
+    for g in range(len(SETS)):
         y0 = 70 + g * 130
-        d.text((20, y0 + 50), SETS[g][0] + " 세트", font=font, fill=rgb[g])
+        d.text((20, y0 + 40), SETS[g][0], font=font, fill=rgb[g])
+        d.text((20, y0 + 62), gname[SET_GRADE[g]] + " 세트", font=ImageFont.truetype(F, 13), fill=rgb[g])
         wp = worn_preview(g).resize((16 * 4, 32 * 4), Image.NEAREST)
         im.paste(wp, (760, y0 - 4), wp)
         for i, s in enumerate(SLOTS):

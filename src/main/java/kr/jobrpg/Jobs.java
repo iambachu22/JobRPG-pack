@@ -204,6 +204,9 @@ public final class Jobs {
                 "망치에 천둥을 담아 던진다");
     }
 
+    /** 모든 직업 id (등록 순서 = 리소스팩 직업 이름 글자 순서) */
+    public static List<String> ids() { return new ArrayList<>(ALL.keySet()); }
+
     public static JobDef get(String id) {
         return id == null ? null : ALL.get(id);
     }

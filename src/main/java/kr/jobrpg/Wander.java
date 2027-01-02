@@ -46,7 +46,8 @@ public final class Wander {
             if (!npc.isValid() || now >= leaveAt) leave();
             else {
                 long min = Math.max(1, (leaveAt - now) / 60000);
-                npc.customName(C.t("&d&l떠돌이 상인 &7(" + min + "분 남음)"));
+                for (Entity e : npc.getNearbyEntities(1, 3, 1))
+                    if (e instanceof org.bukkit.entity.TextDisplay td) td.text(C.t("&d&l떠돌이 상인\n&7(" + min + "분 남음)"));
                 if (leaveAt - now < 61_000 && leaveAt - now > 50_000)
                     Bukkit.broadcast(C.t("&d[떠돌이 상인] &7곧 떠납니다! (1분)"));
             }
@@ -61,7 +62,7 @@ public final class Wander {
         restock();
         Location l = new Location(w, 0.5, MapGenerator.VILLAGE_Y + 1, 13.5);
         l.setYaw(180);
-        npc = w.spawn(l, WanderingTrader.class, t -> {
+        WanderingTrader wt = w.spawn(l, WanderingTrader.class, t -> {
             t.getPersistentDataContainer().set(new NamespacedKey(pl, "npc"), PersistentDataType.STRING, "wander");
             t.setAI(false);
             t.setInvulnerable(true);
@@ -71,6 +72,8 @@ public final class Wander {
             t.customName(C.t("&d&l떠돌이 상인"));
             t.setCustomNameVisible(true);
         });
+        npc = wt;
+        Quests.dress(wt, "wander", "&d&l떠돌이 상인\n&7(10분 동안)");
         leaveAt = System.currentTimeMillis() + STAY_MS;
         nextAt = System.currentTimeMillis() + EVERY_MS;
         Bukkit.broadcast(C.t("&d&l[떠돌이 상인] &f시작 마을 광장에 떠돌이 상인이 왔어요! &7(10분 동안 · /길찾기)"));
@@ -78,7 +81,7 @@ public final class Wander {
     }
 
     public static void leave() {
-        if (npc != null && npc.isValid()) npc.remove();
+        if (npc != null && npc.isValid()) { Quests.removeNpcNear(npc.getLocation(), 3); npc.remove(); }
         if (npc != null) Bukkit.broadcast(C.t("&d[떠돌이 상인] &7떠돌이 상인이 떠났어요. 다음에 또 만나요 (30분 뒤)"));
         npc = null;
     }
