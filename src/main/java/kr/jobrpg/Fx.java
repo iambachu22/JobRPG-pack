@@ -49,8 +49,10 @@ public final class Fx {
 
     /** 액션바 메시지 (잠깐 HUD 를 가림) */
     public static void bar(Player p, String msg) {
-        p.sendActionBar(C.t(msg));
-        pl().data(p).hudMuteUntil = now() + 1500;
+        PlayerData d = pl().data(p);
+        d.hudMsg = msg;
+        d.hudMuteUntil = now() + 1500;
+        pl().render(p, d);
     }
 
     public static double ap(Player p) { return pl().stat(p, Stat.AP); }
@@ -63,6 +65,11 @@ public final class Fx {
 
     // ------------------------------------------------------------ 피해/회복
     public static double reduce(LivingEntity t, double amount, DmgType type) {
+        if (t instanceof Player pp) {
+            if (type == DmgType.PHYSICAL) return amount * 100.0 / (100.0 + Math.max(0, pl().stat(pp, Stat.DEF)));
+            if (type == DmgType.MAGIC) return amount * 100.0 / (100.0 + Math.max(0, pl().stat(pp, Stat.MR)));
+            return amount;
+        }
         ActiveMob m = pl().mobs().get(t);
         if (m != null) {
             if (type == DmgType.PHYSICAL) amount *= 100.0 / (100.0 + m.armor);

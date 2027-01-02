@@ -25,14 +25,16 @@ public final class Items {
 
     // ============================================================ 종류·등급
     public enum WType {
-        BOW("sniper", "활", Stat.AD, 4, null, 0),
-        STAFF("cleric", "지팡이", Stat.AP, 6, null, 0),
+        BOW("sniper", "장궁", Stat.AD, 5, null, 0),
+        STAFF("cleric", "지팡이", Stat.AP, 6, Stat.MP, 10),
         SPEAR("lancer", "창", Stat.AD, 4, Stat.HP, 4),
-        DAGGER("vampire", "단검", Stat.AP, 3, Stat.AD, 2),
+        DAGGER("assassin", "단검", Stat.AD, 4.5, Stat.SPEED, 2),
         AXE("tank", "도끼", Stat.AD, 3, Stat.HP, 10),
         TOME("prayer", "기도서", Stat.REGEN, 0.4, Stat.HP, 5),
-        SWORD("swordsman", "장검", Stat.AD, 4.5, Stat.SPEED, 2),
-        HAMMER("warrior", "망치", Stat.AD, 5, Stat.HP, 8);
+        HAMMER("warrior", "망치", Stat.AD, 5, Stat.HP, 8),
+        SHORTBOW("archer", "단궁", Stat.AD, 4, Stat.SPEED, 2),
+        WAND("mage", "마법봉", Stat.AP, 7, Stat.MP, 12),
+        SCYTHE("vampire", "낫", Stat.AP, 4, Stat.AD, 2);
 
         public final String line, label;
         public final Stat main, sub;
@@ -56,11 +58,13 @@ public final class Items {
             {"사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라"},
             {"견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나"},
             {"병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그"},
-            {"녹슨 단검", "흑철 단검", "핏빛 단검", "밤의 송곳니", "진조의 단검 크림슨"},
+            {"녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴"},
             {"나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"},
             {"낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"},
-            {"견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버"},
             {"나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"},
+            {"초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드"},
+            {"견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스"},
+            {"녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨"},
     };
     private static final String[] METAL = {"STONE", "IRON", "IRON", "DIAMOND", "NETHERITE"};
 
@@ -93,8 +97,10 @@ public final class Items {
             case SPEAR -> mat(METAL[grade] + "_SPEAR", Material.TRIDENT);
             case DAGGER -> mat(METAL[grade] + "_SWORD", Material.IRON_SWORD);
             case AXE -> mat(METAL[grade] + "_AXE", Material.IRON_AXE);
-            case SWORD -> mat(METAL[grade] + "_SWORD", Material.IRON_SWORD);
             case HAMMER -> mat("MACE", Material.IRON_AXE);
+            case SHORTBOW -> Material.BOW;
+            case WAND -> Material.STICK;
+            case SCYTHE -> mat(METAL[grade] + "_HOE", Material.IRON_HOE);
         };
     }
 
@@ -117,7 +123,7 @@ public final class Items {
         if (grade >= 2) pc.set(k("s_SPEED"), D, (double) (grade - 1) * 2);
         m.setItemModel(NamespacedKey.fromString("jobrpg:weapon/" + t.name().toLowerCase() + "_" + grade));
         m.setUnbreakable(true);
-        if (t == WType.BOW) m.addEnchant(Enchantment.INFINITY, 1, true);
+        if (t == WType.BOW || t == WType.SHORTBOW) m.addEnchant(Enchantment.INFINITY, 1, true);
         if (t == WType.SPEAR && it.getType() == Material.TRIDENT) m.addEnchant(Enchantment.LOYALTY, 3, true);
         it.setItemMeta(m);
         render(it);
@@ -135,6 +141,8 @@ public final class Items {
         pc.set(k("name"), S, ARMOR_NAME[grade] + " " + slot.label);
         double mul = lvMul(lv) * GRADE_MUL[grade] * slot.mul;
         pc.set(k("s_HP"), D, round(8 * mul));
+        pc.set(k("s_DEF"), D, round(6 * mul));
+        pc.set(k("s_MR"), D, round(4 * mul));
         if (grade >= 1) pc.set(k("s_REGEN"), D, round(0.15 * mul));
         if (grade >= 3) pc.set(k("s_SPEED"), D, round(2 * slot.mul * (grade - 2)));
         m.setUnbreakable(true);
@@ -319,6 +327,7 @@ public final class Items {
         String msg;
         if (ok) {
             m.getPersistentDataContainer().set(k("enh"), I, enh + 1);
+            Village.onEnhance(p);
             msg = "&a&l강화 성공! &e+" + (enh + 1);
         } else if (enh >= 10 && ThreadLocalRandom.current().nextInt(100) < 10) {
             p.getInventory().setItemInMainHand(null);

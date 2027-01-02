@@ -38,8 +38,11 @@ public class Diag implements Listener {
 
     @EventHandler
     public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
-        String url = pl.getConfig().getString("resource-pack.url");
-        String sha = pl.getConfig().getString("resource-pack.sha1");
+        // 플러그인 파일에 들어 있는 최신 팩 주소를 씀 (예전 config.yml 이 남아 있어도 최신 팩을 받게)
+        org.bukkit.configuration.Configuration def = pl.getConfig().getDefaults();
+        boolean custom = pl.getConfig().getBoolean("resource-pack.custom", false);
+        String url = custom || def == null ? pl.getConfig().getString("resource-pack.url") : def.getString("resource-pack.url");
+        String sha = custom || def == null ? pl.getConfig().getString("resource-pack.sha1") : def.getString("resource-pack.sha1");
         if (url == null || url.isBlank()) return;
         Player p = e.getPlayer();
         byte[] hash = hex(sha);

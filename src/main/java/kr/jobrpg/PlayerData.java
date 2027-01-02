@@ -15,6 +15,11 @@ public class PlayerData {
     /** 투자한 스탯 포인트. Stat.ordinal() 순서 */
     public final int[] alloc = new int[Stat.values().length];
     public double faith = 0;
+    /** 현재 마나 (최대치는 Stat.MP) */
+    public double mana = 50;
+    public long gold = 0;
+    /** 메인 퀘스트 단계(0부터)와 현재 단계 진행도 */
+    public int mainStep = 0, mainProg = 0;
     public boolean showHud = true, showDamage = true;
     /** 배운 스킬 id */
     public final java.util.Set<String> skills = new java.util.LinkedHashSet<>();
@@ -27,11 +32,12 @@ public class PlayerData {
 
     // ---- 저장하지 않는 전투 상태
     public final Map<String, Long> cooldowns = new HashMap<>();
-    public long noFallUntil, ironWillUntil, berserkUntil, monkUntil, thirstUntil, powerUntil, undyingUntil, moonUntil, parryUntil, godUntil, runeUntil, dominateUntil;
+    public long noFallUntil, ironWillUntil, berserkUntil, monkUntil, thirstUntil, powerUntil, undyingUntil, moonUntil, dominateUntil, poisonUntil;
     public boolean channeling;
     public long lastMeleeTick;
     public long invDropTick = -1;
     public long hudMuteUntil, homeCooldown;
+    public String hudMsg;
     public boolean homing;
     public double lastX, lastZ;
     public String lastRegion;

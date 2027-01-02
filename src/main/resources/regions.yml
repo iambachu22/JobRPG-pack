@@ -6,11 +6,11 @@
 settings:
   worlds: []
   replace-vanilla-monsters: true
-  spawn-interval-seconds: 8
-  mobs-per-player: 7
-  spawn-min-distance: 18
-  spawn-max-distance: 38
-  safe-zone-radius: 48
+  spawn-interval-seconds: 4
+  mobs-per-player: 10
+  spawn-min-distance: 14
+  spawn-max-distance: 32
+  safe-zone-radius: 52
   boss-chance: 0.015
   default-region: plains
   model-yaw-offset: 0.0

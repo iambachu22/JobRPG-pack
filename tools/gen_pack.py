@@ -336,6 +336,8 @@ def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import gen_weapons
     gen_weapons.build(A)
+    import gen_hud
+    gen_hud.build(os.path.dirname(A))
     # 팩 아이콘
     icon = Image.new("RGBA", (64, 64), (30, 20, 40, 255))
     for i, d in enumerate(list(MOBS.values())[:16]):
@@ -365,8 +367,8 @@ def main():
              "# worlds 가 비어 있으면 모든 월드에 적용. model-yaw-offset: 몹이 뒤로 걷는 것처럼 보이면 180 으로\n")
     with open(os.path.join(RES, "regions.yml"), "w", encoding="utf-8") as fp:
         fp.write(hdr_r)
-        yaml.safe_dump({"settings": {"worlds": [], "replace-vanilla-monsters": True, "spawn-interval-seconds": 8, "mobs-per-player": 7,
-                                     "spawn-min-distance": 18, "spawn-max-distance": 38, "safe-zone-radius": 48, "boss-chance": 0.015,
+        yaml.safe_dump({"settings": {"worlds": [], "replace-vanilla-monsters": True, "spawn-interval-seconds": 4, "mobs-per-player": 10,
+                                     "spawn-min-distance": 14, "spawn-max-distance": 32, "safe-zone-radius": 52, "boss-chance": 0.015,
                                      "default-region": "plains", "model-yaw-offset": 0.0},
                         "regions": reg_out,
                         "areas": []},

@@ -31,9 +31,9 @@ public final class SkillBook {
         List<Jobs.JobDef> chain = Jobs.chain(d.job);
         l.add(new Entry(line, false, 1, 1, null, "Lv.1 달성"));
         l.add(new Entry(line + "_l2", false, 10, 1, null, "Lv.10 달성"));
-        l.add(new Entry(line + "_q1", true, 15, 1, "trial_" + line, "퀘스트: 스승의 시험 (Lv.15~)"));
+        l.add(new Entry(line + "_q1", true, 15, 1, "trial_" + line, "메인 퀘스트: 스승의 시험 (Lv.15~, 대장장이)"));
         l.add(new Entry(chain.size() >= 2 ? chain.get(1).id() : null, false, 40, 2, null, "2차 전직 + Lv.40"));
-        l.add(new Entry(line + "_q2", true, 60, 2, "legend2_" + line, "퀘스트: 전설의 시련 (Lv.60~, 2차 전직)"));
+        l.add(new Entry(line + "_q2", true, 60, 2, "legend2_" + line, "메인 퀘스트: 전설의 시련 II (Lv.60~, 대장장이)"));
         l.add(new Entry(chain.size() >= 3 ? chain.get(2).id() : null, false, 70, 3, null, "3차 전직 + Lv.70"));
         return l;
     }

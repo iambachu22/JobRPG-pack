@@ -92,12 +92,17 @@ public final class VillageBuilder {
         signpost(w, 0, Y, RADIUS - 2, new String[]{"&l↓ 남쪽", "초록 평원", "독안개 늪 (남서)", "Lv.30~45"});
         signpost(w, -(RADIUS - 2), Y, 0, new String[]{"&l← 서쪽", "파도 해안", "Lv.8~20", ""});
 
-        // 7) NPC 자리: 분수 북쪽 양옆, 작은 단 + 간판
-        Location master = stand(w, -7, Y, -9, Material.GOLD_BLOCK, new String[]{"&6&l직업 스승", "스킬 퀘스트", "직업 선택", "우클릭"});
-        Location board = stand(w, 7, Y, -9, Material.LAPIS_BLOCK, new String[]{"&b&l의뢰인", "소탕·토벌", "반복 의뢰", "우클릭"});
         // 환영 간판
         sign(w, 0, Y + 1, -6, BlockFace.SOUTH, new String[]{"&6&lJobRPG", "시작 마을", "나침반 우클릭", "= RPG 메뉴"});
-        return new Location[]{master, board};
+        return stands(w);
+    }
+
+    /** NPC 자리: 분수 북쪽 양옆, 작은 단 + 간판. [0]=대장장이 [1]=상인 */
+    public static Location[] stands(World w) {
+        int Y = MapGenerator.VILLAGE_Y;
+        Location smith = stand(w, -7, Y, -9, Material.ANVIL, new String[]{"&6&l대장장이", "강화·장비", "메인 퀘스트", "우클릭"});
+        Location shop = stand(w, 7, Y, -9, Material.EMERALD_BLOCK, new String[]{"&b&l상인", "상점·판매", "반복 의뢰", "우클릭"});
+        return new Location[]{smith, shop};
     }
 
     private static Location stand(World w, int x, int Y, int z, Material mark, String[] text) {

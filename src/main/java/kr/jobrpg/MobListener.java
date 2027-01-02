@@ -88,7 +88,7 @@ public class MobListener implements Listener {
             return;
         }
         e.getDrops().clear();
-        e.setDroppedExp(Math.min(50, 1 + am.level / 3));
+        e.setDroppedExp(0);
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (MobManager.Drop d : am.def.drops()) {
             double chance = d.chance() * (am.def.boss() ? 1.0 : 1.0);
@@ -106,7 +106,11 @@ public class MobListener implements Listener {
         Player killer = ent.getKiller();
         if (killer != null) {
             pl.giveXp(killer, am.xp);
+            long g = Math.round((2 + am.level * 1.5) * (0.8 + r.nextDouble() * 0.4) * (am.def.boss() ? 15 : 1));
+            pl.data(killer).gold += g;
+            Fx.bar(killer, "&b+" + C.num(am.xp) + " EXP  &6+" + g + "G");
             Quests.onKill(killer, am);
+            Village.onKill(killer, am);
             if (am.def.boss()) Bukkit.broadcast(C.t("&6&l[보스 처치] &f" + killer.getName() + " &7님이 " + am.def.display() + " &7을(를) 쓰러뜨렸습니다!"));
         }
         pl.mobs().remove(am, false);

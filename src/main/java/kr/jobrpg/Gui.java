@@ -74,13 +74,15 @@ public class Gui implements InventoryHolder {
 
     private static Material icon(Jobs.JobDef j) {
         return switch (j.line()) {
-            case "sniper" -> Material.BOW;
             case "cleric" -> Material.BLAZE_ROD;
             case "lancer" -> Material.TRIDENT;
             case "vampire" -> Material.REDSTONE;
             case "tank" -> Material.SHIELD;
-            case "swordsman" -> Material.DIAMOND_SWORD;
-            case "warrior" -> Material.NETHERITE_AXE;
+            case "warrior" -> Material.MACE;
+            case "assassin" -> Material.IRON_SWORD;
+            case "archer" -> Material.BOW;
+            case "sniper" -> Material.CROSSBOW;
+            case "mage" -> Material.BLAZE_POWDER;
             default -> Material.BOOK;
         };
     }
@@ -90,7 +92,7 @@ public class Gui implements InventoryHolder {
         Gui g = new Gui(Type.JOB);
         g.inv = Bukkit.createInventory(g, 36, C.t("&8직업 선택 (신중하게!)"));
         for (int i = 0; i < 36; i++) g.inv.setItem(i, filler());
-        int[] pos = {10, 11, 12, 14, 15, 16, 21, 23};
+        int[] pos = {11, 12, 13, 14, 15, 20, 21, 22, 23, 24};
         List<Jobs.JobDef> roots = Jobs.roots();
         for (int i = 0; i < roots.size() && i < pos.length; i++) {
             Jobs.JobDef j = roots.get(i);
@@ -152,7 +154,7 @@ public class Gui implements InventoryHolder {
                 "&7Lv." + d.level + " " + (j == null ? "무직" : j.name()),
                 "&7경험치 " + C.num(d.xp) + " / " + C.num(PlayerData.xpNeed(d.level)),
                 "", "&f좌클릭 +1  ·  쉬프트+클릭 +10")));
-        int slot = 11;
+        int slot = 10;
         for (Stat s : Stat.values()) {
             List<String> lore = new ArrayList<>();
             lore.add("&7" + s.desc);
@@ -203,6 +205,7 @@ public class Gui implements InventoryHolder {
         for (Jobs.JobDef c : Jobs.chain(d.job)) path.append(path.length() == 0 ? "&e" : " &7→ &e").append(c.name());
         info.add("&f직업: " + (path.length() == 0 ? "&8없음" : path.toString()));
         info.add("&fLv." + d.level + " &7(" + C.num(d.xp) + " / " + C.num(PlayerData.xpNeed(d.level)) + ")");
+        info.add("&6골드 " + d.gold + "G &7· &9마나 " + (int) d.mana + "/" + (int) pl.stat(p, Stat.MP));
         info.add("");
         for (Stat s : Stat.values()) info.add(s.color + s.label + " &f" + C.num(pl.stat(p, s)) + s.unit());
         if (j != null && "prayer".equals(j.line())) info.add("&e신앙심 &f" + (int) d.faith + "/100 &7· 기도 위력 " + C.num(Fx.pw(p)));
@@ -241,7 +244,7 @@ public class Gui implements InventoryHolder {
                 "&7현재 지역: " + (reg == null ? "&8-" : reg.name()),
                 "&7시작 마을(0,0)까지 &f" + (int) dist + "칸 &7(" + dirTo(-here.getX(), -here.getZ()) + "쪽)",
                 "", "&e클릭: 지역 방향 안내")), "where");
-        g.put(29, C.item(Material.WRITABLE_BOOK, "&6&l퀘스트", List.of("&7진행 중 " + d.quests.size() + "개", "&7퀘스트는 마을의 직업 스승·의뢰인 NPC에게 받아요")), "journal");
+        g.put(29, C.item(Material.WRITABLE_BOOK, "&6&l퀘스트", List.of("&6메인: &f" + (Village.current(d) == null ? "완료" : Village.current(d).title()), "&7반복 의뢰 진행 중 " + d.quests.size() + "개", "&7메인 퀘스트는 대장장이·상인, 반복 의뢰는 상인")), "journal");
         g.put(30, C.item(Material.OAK_SIGN, "&f&l조작법", List.of("&7스킬 키: Q · F · 웅크리기+Q · 웅크리기+F", "&7메뉴 → 스킬에서 키에 스킬을 넣음", "&7직업 무기를 들고 있어야 발동", "&7기도술사: 웅크리고 가만히 = 신앙심 충전")), "help");
         g.put(31, C.item(Material.ANVIL, "&e&l강화", List.of("&7손에 든 무기·갑옷을 강화석으로 강화", "&7+15까지 · 강화 1단계마다 스탯 +8%")), "enhance");
         g.put(32, C.item(Material.COMPARATOR, "&7&l설정", List.of("&7HUD · 피해 숫자 표시 켜고 끄기")), "settings");
@@ -267,7 +270,7 @@ public class Gui implements InventoryHolder {
             String id = d.slots[i];
             Skills.Skill sk = id == null ? null : Skills.get(id);
             if (sk == null) g.put(slotPos[i], C.item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "&7[" + SkillBook.KEYS[i] + "] 빈 칸", List.of("&8스킬을 골라서 넣으세요")), "slot" + i);
-            else g.put(slotPos[i], C.item(slotMat[i], "&a[" + SkillBook.KEYS[i] + "] &f" + sk.name(), List.of("&8재사용 " + sk.cooldown() + "초", "&7클릭: " + (sel != null ? "고른 스킬로 바꾸기" : "비우기"))), "slot" + i);
+            else g.put(slotPos[i], C.item(slotMat[i], "&a[" + SkillBook.KEYS[i] + "] &f" + sk.name(), List.of("&8재사용 " + sk.cooldown() + "초" + (Skills.manaCost(sk) > 0 ? " · &9마나 " + (int) Skills.manaCost(sk) : ""), "&7클릭: " + (sel != null ? "고른 스킬로 바꾸기" : "비우기"))), "slot" + i);
         }
         List<SkillBook.Entry> es = SkillBook.entries(d);
         int[] pos = {37, 38, 39, 41, 42, 43};
@@ -279,7 +282,7 @@ public class Gui implements InventoryHolder {
             l.add("&8습득: " + e.label());
             if (sk != null) {
                 for (String part : wrap(sk.desc(), 28)) l.add("&7" + part);
-                l.add("&8재사용 " + sk.cooldown() + "초");
+                l.add("&8재사용 " + sk.cooldown() + "초" + (Skills.manaCost(sk) > 0 ? " · &9마나 " + (int) Skills.manaCost(sk) : ""));
             } else l.add("&7갈래를 고르면 정해지는 스킬");
             l.add("");
             if (have) {
@@ -320,6 +323,7 @@ public class Gui implements InventoryHolder {
         Gui g = new Gui(Type.JOURNAL);
         g.inv = Bukkit.createInventory(g, 27, C.t("&8진행 중인 퀘스트"));
         for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
+        g.inv.setItem(4, Village.mainIcon(p, d));
         int[] pos = {11, 12, 13, 14, 15};
         int i = 0;
         for (String id : d.quests.keySet()) {
@@ -327,7 +331,7 @@ public class Gui implements InventoryHolder {
             if (q == null || i >= pos.length) continue;
             g.put(pos[i++], Quests.icon(d, q), "q:" + id);
         }
-        if (d.quests.isEmpty()) g.inv.setItem(13, C.item(Material.MAP, "&7진행 중인 퀘스트가 없습니다", List.of("&7마을의 &6직업 스승&7, &b의뢰인 &7NPC에게 받으세요")));
+        if (d.quests.isEmpty()) g.inv.setItem(13, C.item(Material.MAP, "&7진행 중인 퀘스트가 없습니다", List.of("&7반복 의뢰는 마을 &b상인&7에게 받아요")));
         g.put(22, back(), "back");
         p.openInventory(g.inv);
     }

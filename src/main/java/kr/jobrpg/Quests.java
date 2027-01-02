@@ -41,15 +41,6 @@ public final class Quests {
     /** 설정(지역)을 읽은 뒤 호출 */
     public static void load(MobManager mm) {
         ALL.clear();
-        for (Jobs.JobDef root : Jobs.roots()) {
-            String l = root.line(), n = root.name();
-            add(new Quest("trial_" + l, "master", l, "[" + n + "] 스승의 시험", "Lv.10 이상 몬스터 30마리를 처치해 실력을 증명하라",
-                    15, 1, null, 30, 10, false, null, l + "_q1", 400, 1, 3, false));
-            add(new Quest("legend1_" + l, "master", l, "[" + n + "] 전설의 시련 I", "Lv.50 이상 몬스터 100마리를 처치하라",
-                    60, 2, null, 100, 50, false, null, null, 5000, 2, 2, false));
-            add(new Quest("legend2_" + l, "master", l, "[" + n + "] 전설의 시련 II", "Lv.50 이상 보스를 쓰러뜨려라",
-                    60, 2, "legend1_" + l, 1, 50, true, null, l + "_q2", 8000, 3, 1, false));
-        }
         for (MobManager.RegionDef r : mm.regions.values()) {
             String nm = C.strip(r.name());
             add(new Quest("hunt_" + r.id(), "board", null, nm + " 소탕", nm + "에서 몬스터 25마리 처치",
@@ -176,13 +167,18 @@ public final class Quests {
 
     // ============================================================ NPC
     public static String npcName(String type) {
-        return type.equals("master") ? "&6&l직업 스승 &7[스킬 퀘스트]" : "&b&l의뢰인 &7[소탕·토벌 의뢰]";
+        return switch (type) {
+            case "blacksmith" -> "&6&l대장장이 브론 &7[강화·장비·메인 퀘스트]";
+            case "merchant" -> "&b&l상인 롤프 &7[상점·반복 의뢰]";
+            case "board" -> "&8반복 의뢰 (서브 퀘스트)";
+            default -> "&7NPC";
+        };
     }
 
     public static void spawnNpc(Location l, String type) {
         l.getWorld().spawn(l, Villager.class, v -> {
             v.getPersistentDataContainer().set(npcKey(), PersistentDataType.STRING, type);
-            v.setProfession(type.equals("master") ? Villager.Profession.CLERIC : Villager.Profession.CARTOGRAPHER);
+            v.setProfession(type.equals("blacksmith") ? Villager.Profession.WEAPONSMITH : Villager.Profession.CARTOGRAPHER);
             v.setAI(false);
             v.setInvulnerable(true);
             v.setSilent(true);
@@ -209,9 +205,17 @@ public final class Quests {
             String type = npcType(e.getRightClicked());
             if (type == null) return;
             e.setCancelled(true);
-            PlayerData d = JobRPG.get().data(e.getPlayer());
-            if (type.equals("master") && d.job == null) { Gui.openJob(e.getPlayer()); return; }
-            Gui.openQuests(e.getPlayer(), type);
+            String t = type.equals("master") ? "blacksmith" : type.equals("board") ? "merchant" : type;
+            Village.open(e.getPlayer(), t);
+        }
+
+        /** 예전 NPC(직업 스승·의뢰인)가 다시 불러와지면 지움 */
+        @EventHandler
+        public void onLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+            for (Entity en : e.getEntities()) {
+                String t = npcType(en);
+                if ("master".equals(t) || "board".equals(t)) en.remove();
+            }
         }
 
         @EventHandler(ignoreCancelled = true)

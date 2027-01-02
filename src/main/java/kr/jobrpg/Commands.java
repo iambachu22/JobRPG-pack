@@ -80,7 +80,7 @@ public class Commands implements TabExecutor {
             s.sendMessage(C.t("&6/rpg 초기화 <플레이어> &7(직업·레벨·스탯 모두 초기화)"));
             s.sendMessage(C.t("&6/rpg 소환 <몹id> [레벨] &7· &6/rpg 지역 &7· &6/rpg 정리 &7· &6/rpg 리로드"));
             s.sendMessage(C.t("&6/rpg 장비 <종류> [등급] [레벨] &7(테스트용 장비·강화석 지급)"));
-            s.sendMessage(C.t("&6/rpg npc <스승|의뢰인|삭제> &7(내 자리에 퀘스트 NPC 세우기)"));
+            s.sendMessage(C.t("&6/rpg npc <대장장이|상인|삭제> &7(내 자리에 퀘스트 NPC 세우기)"));
             return true;
         }
         switch (a[0]) {
@@ -134,7 +134,7 @@ public class Commands implements TabExecutor {
                 s.sendMessage(C.t("&7살아있는 커스텀 몹: " + pl.mobs().activeCount()));
             }
             case "장비" -> {
-                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|sword|hammer|armor|stone> [등급0~4 / 강화석1~3] [레벨]")); return true; }
+                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg 장비 <bow|staff|spear|dagger|axe|tome|hammer|shortbow|wand|scythe|armor|stone> [등급0~4 / 강화석1~3] [레벨]")); return true; }
                 int g = a.length > 2 ? parse(a[2], 0) : 0;
                 int lv = a.length > 3 ? parse(a[3], 1) : pl.data(p).level;
                 org.bukkit.inventory.ItemStack it;
@@ -149,12 +149,12 @@ public class Commands implements TabExecutor {
                 s.sendMessage(C.t("&a지급 완료"));
             }
             case "npc" -> {
-                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg npc <스승|의뢰인|삭제>")); return true; }
+                if (!(s instanceof Player p) || a.length < 2) { s.sendMessage(C.t("&c/rpg npc <대장장이|상인|삭제>")); return true; }
                 switch (a[1]) {
-                    case "스승" -> { Quests.spawnNpc(p.getLocation(), "master"); s.sendMessage(C.t("&a직업 스승 NPC를 세웠습니다.")); }
-                    case "의뢰인" -> { Quests.spawnNpc(p.getLocation(), "board"); s.sendMessage(C.t("&a의뢰인 NPC를 세웠습니다.")); }
+                    case "대장장이" -> { Quests.spawnNpc(p.getLocation(), "blacksmith"); s.sendMessage(C.t("&a대장장이 NPC를 세웠습니다.")); }
+                    case "상인" -> { Quests.spawnNpc(p.getLocation(), "merchant"); s.sendMessage(C.t("&a상인 NPC를 세웠습니다.")); }
                     case "삭제" -> s.sendMessage(C.t("&a근처 NPC " + Quests.removeNpcNear(p.getLocation(), 3) + "명을 지웠습니다."));
-                    default -> s.sendMessage(C.t("&c/rpg npc <스승|의뢰인|삭제>"));
+                    default -> s.sendMessage(C.t("&c/rpg npc <대장장이|상인|삭제>"));
                 }
             }
             case "정리" -> {
@@ -180,8 +180,8 @@ public class Commands implements TabExecutor {
         if (cmd.getName().equals("직업") && a.length == 1) out.add("무기");
         if (!cmd.getName().equals("rpg")) return out;
         if (a.length == 1) out.addAll(List.of("레벨", "경험치", "초기화", "소환", "장비", "npc", "지역", "진단", "정리", "리로드"));
-        else if (a.length == 2 && a[0].equals("npc")) out.addAll(List.of("스승", "의뢰인", "삭제"));
-        else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "sword", "hammer", "armor", "stone"));
+        else if (a.length == 2 && a[0].equals("npc")) out.addAll(List.of("대장장이", "상인", "삭제"));
+        else if (a.length == 2 && a[0].equals("장비")) out.addAll(List.of("bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe", "armor", "stone"));
         else if (a.length == 2 && a[0].equals("소환")) out.addAll(pl.mobs().mobs.keySet());
         else if (a.length == 2) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         String last = a.length == 0 ? "" : a[a.length - 1];

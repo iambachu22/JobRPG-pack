@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""직업 무기 30종(6종류 x 5등급) + 강화석 3종 픽셀 아트(32x32)와 아이템 모델 생성."""
+"""직업 무기 50종(10종류 x 5등급) + 강화석 3종 픽셀 아트(32x32)와 아이템 모델 생성."""
 import json, math, os
 from PIL import Image, ImageDraw, ImageFont
 
-TYPES = ["bow", "staff", "spear", "dagger", "axe", "tome", "sword", "hammer"]
+TYPES = ["hammer", "spear", "axe", "dagger", "scythe", "shortbow", "bow", "wand", "staff", "tome"]
 NAMES = {
     "bow": ["사냥꾼의 활", "참나무 장궁", "질풍의 활", "매의 눈 장궁", "천공궁 아스트라"],
     "staff": ["견습 지팡이", "은빛 성장", "빛의 홀", "대천사의 지팡이", "신성 지팡이 루미나"],
     "spear": ["병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그"],
-    "dagger": ["녹슨 단검", "흑철 단검", "핏빛 단검", "밤의 송곳니", "진조의 단검 크림슨"],
+    "dagger": ["녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴"],
     "axe": ["나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄"],
     "tome": ["낡은 기도서", "은장 기도서", "성자의 기도서", "예언의 성전", "기적의 성전 에덴"],
-    "sword": ["견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버"],
+    "shortbow": ["초보 단궁", "자작나무 단궁", "바람의 단궁", "정령의 단궁", "폭풍궁 실피드"],
+    "wand": ["견습 마법봉", "룬 마법봉", "불꽃의 마법봉", "대마도사의 지팡이", "아르카나의 봉 솔라리스"],
+    "scythe": ["녹슨 낫", "흑철 낫", "핏빛 낫", "밤의 수확자", "진조의 낫 크림슨"],
     "hammer": ["나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르"],
 }
 GRADES = ["일반", "고급", "희귀", "영웅", "전설"]
@@ -26,9 +28,10 @@ PAL = [
     dict(metal=(255, 214, 110), hi=(255, 244, 190), acc=(200, 100, 30), grip=(110, 30, 30), gem=(255, 80, 60)),
 ]
 SPECIAL = {  # 종류별 포인트 색 (희귀 이상)
-    "dagger": (170, 20, 40), "bow": (120, 200, 255), "spear": (120, 220, 255),
+    "bow": (120, 200, 255), "spear": (120, 220, 255),
     "axe": (210, 160, 60), "staff": (255, 240, 170), "tome": (255, 220, 120),
-    "sword": (140, 220, 255), "hammer": (255, 230, 90),
+    "hammer": (255, 230, 90), "shortbow": (150, 255, 170), "wand": (255, 120, 60), "scythe": (200, 20, 50),
+    "dagger": (120, 230, 90),
 }
 
 N = 32
@@ -169,15 +172,56 @@ def draw(kind, g, pulling=False):
         if gem: cv.disc(13, 12, 1, gem)
         if g >= 3:
             cv.line(6, 24, 4, 21, sp, 1); cv.line(24, 6, 21, 4, sp, 1)
-    elif kind == "sword":
-        L = 19 + g
-        cv.line(5, 27, 9, 23, p["grip"], 2)
-        cv.line(11, 21, 11 + L * 0.72, 21 - L * 0.72, p["metal"], 3)
-        cv.line(12, 20, 11 + L * 0.72, 21 - L * 0.72, p["hi"], 1)
-        if g >= 2: cv.line(12, 21, 10 + L * 0.72, 22 - L * 0.72, sp, 1)
-        cv.line(5, 17, 15, 27, p["acc"], 2)
-        if g >= 3: cv.disc(10, 22, 1.3, gem)
-        cv.disc(4, 28, 1.4, gem or p["acc"])
+    elif kind == "shortbow":
+        cx, cy, R = 24, 24, 15
+        for i in range(0, 91):
+            a = math.radians(180 + i)
+            x, y = cx + math.cos(a) * R, cy + math.sin(a) * R
+            col = p["grip"] if g == 0 else p["acc"]
+            cv.set(x, y, col); cv.set(x + 0.7, y + 0.7, shade(col, 0.8))
+        # 휘어진 끝 (리커브)
+        cv.line(9, 24, 7, 27, p["metal"], 1); cv.line(24, 9, 27, 7, p["metal"], 1)
+        if pulling:
+            mx, my = 13, 13
+            cv.line(9, 24, mx, my, (235, 235, 225), 1); cv.line(mx, my, 24, 9, (235, 235, 225), 1)
+            cv.line(mx, my, 24, 24, (140, 100, 60), 1); cv.set(24, 24, p["metal"]); cv.set(25, 25, p["metal"])
+        else:
+            cv.line(9, 24, 24, 9, (235, 235, 225), 1)
+        cv.line(13, 16, 16, 13, sp, 2)
+        if gem: cv.disc(14.5, 14.5, 1, gem)
+        if g >= 3:
+            cv.set(5, 29, sp); cv.set(29, 5, sp); cv.set(28, 11, sp); cv.set(11, 28, sp)
+    elif kind == "wand":
+        cv.line(6, 27, 20, 13, p["grip"], 2)
+        cv.line(8, 25, 10, 23, p["acc"], 2)
+        cv.line(17, 16, 19, 14, p["metal"], 2)
+        cx, cy = 23, 9
+        r = 2.5 + g * 0.4
+        cv.poly([(cx, cy - r - 2), (cx + r, cy), (cx, cy + r + 2), (cx - r, cy)], gem or sp)
+        cv.set(cx - 1, cy - 1, (255, 255, 255))
+        if g >= 2:
+            for (dx, dy) in ((-5, -3), (4, -5), (5, 3)):
+                cv.set(cx + dx, cy + dy, sp)
+        if g >= 4:
+            cv.line(cx - 6, cy, cx - 4, cy, sp, 1); cv.line(cx + 4, cy + 1, cx + 6, cy + 1, sp, 1)
+    elif kind == "scythe":
+        cv.line(6, 29, 20, 5, p["grip"], 2)
+        cv.line(8, 26, 9, 24, p["acc"], 2)
+        # 날: 손잡이 끝에서 왼쪽 아래로 휘는 초승달
+        for i in range(0, 80):
+            t = i / 79
+            a = math.radians(-60 - t * 110)
+            x = 18 + math.cos(a) * (12 - t * 2)
+            y = 14 + math.sin(a) * (10 - t * 1)
+            w = 3 if t < 0.6 else 2 if t < 0.85 else 1
+            for k in range(w):
+                cv.set(x, y + k, p["metal"] if k == 0 else shade(p["metal"], 0.8))
+        if g >= 2:
+            for i in range(0, 60):
+                t = i / 59
+                a = math.radians(-60 - t * 100)
+                cv.set(18 + math.cos(a) * (12 - t * 2), 14 + math.sin(a) * (10 - t) + 2, sp)
+        if gem: cv.disc(19.5, 6.5, 1.2, gem)
     elif kind == "hammer":
         cv.line(5, 28, 19, 14, p["grip"], 2)
         if g >= 1: cv.line(7, 26, 9, 24, p["acc"], 2)
@@ -230,10 +274,10 @@ def build(assets):
             im = draw(kind, g)
             sprites[nm] = im
             im.save(os.path.join(assets, f"textures/item/weapon/{nm}.png"))
-            parent = "minecraft:item/bow" if kind == "bow" else ("minecraft:item/generated" if kind == "tome" else "minecraft:item/handheld")
+            parent = "minecraft:item/bow" if kind in ("bow", "shortbow") else ("minecraft:item/generated" if kind == "tome" else "minecraft:item/handheld")
             json.dump({"parent": parent, "textures": {"layer0": f"jobrpg:item/weapon/{nm}"}},
                       open(os.path.join(assets, f"models/item/weapon/{nm}.json"), "w"))
-            if kind == "bow":
+            if kind in ("bow", "shortbow"):
                 draw(kind, g, pulling=True).save(os.path.join(assets, f"textures/item/weapon/{nm}_pull.png"))
                 json.dump({"parent": "minecraft:item/bow", "textures": {"layer0": f"jobrpg:item/weapon/{nm}_pull"}},
                           open(os.path.join(assets, f"models/item/weapon/{nm}_pull.json"), "w"))
@@ -262,8 +306,9 @@ def preview(sprites, out):
     W, H = left + cw * 5 + 20, top + ch * len(TYPES) + 150
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
-    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 8종류 x 5등급", font=title, fill=(255, 230, 160))
-    labels = {"bow": "활\n저격수", "staff": "지팡이\n성직자", "spear": "창\n창술사", "dagger": "단검\n뱀파이어", "axe": "도끼\n탱커", "tome": "기도서\n기도술사", "sword": "장검\n검사", "hammer": "망치\n전사"}
+    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 10직업 x 5등급", font=title, fill=(255, 230, 160))
+    labels = {"hammer": "망치\n전사", "spear": "창\n창술사", "axe": "도끼\n탱커", "dagger": "단검\n암살자", "scythe": "낫\n뱀파이어",
+              "shortbow": "단궁\n궁수", "bow": "장궁\n저격수", "wand": "마법봉\n마법사", "staff": "지팡이\n성직자", "tome": "기도서\n기도술사"}
     for g in range(5):
         d.text((left + g * cw + cw // 2, top - 20), GRADES[g], font=font, fill=GRADE_RGB[g], anchor="mm")
     for r, kind in enumerate(TYPES):

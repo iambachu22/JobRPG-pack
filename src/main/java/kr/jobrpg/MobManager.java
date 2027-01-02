@@ -140,11 +140,12 @@ public class MobManager {
         if (st != null) {
             worlds = new HashSet<>(st.getStringList("worlds"));
             replaceVanilla = st.getBoolean("replace-vanilla-monsters", true);
-            interval = Math.max(2, st.getInt("spawn-interval-seconds", 8));
-            perPlayer = st.getInt("mobs-per-player", 7);
-            minDist = st.getDouble("spawn-min-distance", 18);
-            maxDist = st.getDouble("spawn-max-distance", 38);
-            safeZone = st.getInt("safe-zone-radius", 48);
+            interval = Math.max(2, Math.min(5, st.getInt("spawn-interval-seconds", 4)));
+            perPlayer = Math.max(10, st.getInt("mobs-per-player", 10));
+            minDist = Math.min(14, st.getDouble("spawn-min-distance", 14));
+            maxDist = Math.min(32, st.getDouble("spawn-max-distance", 32));
+            // 안전지대 = 시작 마을 크기 그대로 (마을 안에서만 안 나옴)
+            safeZone = VillageBuilder.RADIUS + 2;
             bossChance = st.getDouble("boss-chance", 0.015);
             defaultRegion = st.getString("default-region", "plains");
             yawOffset = (float) st.getDouble("model-yaw-offset", 0);
@@ -196,6 +197,12 @@ public class MobManager {
     public boolean isModel(Entity e) { return e.getPersistentDataContainer().has(MODEL_KEY, PersistentDataType.BYTE); }
 
     public int activeCount() { return active.size(); }
+
+    /** 마법 공격을 하는 몹 (블레이즈·벡스 바탕, 또는 magic 능력) */
+    public boolean isMagic(ActiveMob am) {
+        EntityType b = am.def.base();
+        return b == EntityType.BLAZE || b == EntityType.VEX || am.def.abilities().contains("magic");
+    }
 
     public int countNear(Location l, double r) {
         int n = 0;
@@ -381,7 +388,7 @@ public class MobManager {
     private long lastErrLog = 0;
 
     private void spawnAround() {
-        try { spawnAround0(); }
+        try { spawnAround0(); spawnAround0(); }
         catch (Throwable ex) {
             spawnFail++;
             lastSpawn = "오류: " + ex;
@@ -398,7 +405,7 @@ public class MobManager {
             if (p.getGameMode() == GameMode.SPECTATOR) continue;
             World w = p.getWorld();
             if (!worldEnabled(w)) { lastSpawn = "이 월드는 몹 스폰 꺼짐: " + w.getName(); continue; }
-            if (safeZone > 0 && p.getLocation().distanceSquared(w.getSpawnLocation()) < (double) (safeZone - 10) * (safeZone - 10)) {
+            if (safeZone > 0 && p.getLocation().distanceSquared(w.getSpawnLocation()) < (double) (safeZone - 25) * (safeZone - 25)) {
                 lastSpawn = "마을 안전지대 안 (마을 중심에서 " + safeZone + "칸 밖으로 나가야 함)"; continue;
             }
             int near = 0;
@@ -496,7 +503,7 @@ public class MobManager {
 
     private void hurtPlayer(ActiveMob am, Player p, double amt) {
         Fx.GUARD = true;
-        try { p.damage(amt, am.entity); } finally { Fx.GUARD = false; }
+        try { p.damage(Fx.reduce(p, amt, DmgType.MAGIC), am.entity); } finally { Fx.GUARD = false; }
         applyAbilities(am, p, amt);
     }
 

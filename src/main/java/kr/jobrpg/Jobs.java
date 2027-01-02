@@ -22,6 +22,7 @@ public final class Jobs {
                 case SPEED -> spd;
                 case HP -> hp;
                 case REGEN -> regen;
+                default -> 0;
             };
         }
     }
@@ -42,16 +43,16 @@ public final class Jobs {
     static {
         // ================= 저격수 (물리) =================
         add("sniper", "저격수", "sniper", 1, null, DmgType.PHYSICAL, Material.BOW, 0, 6, 5, 6, 0.2,
-                "활로 먼 곳의 적을 꿰뚫는다. 화살이 머리에 맞으면 헤드샷(1.5배)");
+                "장궁으로 아주 먼 곳의 적을 꿰뚫는다. 한 방이 강하고 헤드샷(1.5배)");
         add("sniper_marksman", "명사수", "sniper", 2, "sniper", DmgType.PHYSICAL, null, 0, 12, 5, 10, 0.2,
                 "한 발 한 발에 모든 것을 거는 정밀 사격");
         add("sniper_hawkeye", "매의 눈", "sniper", 3, "sniper_marksman", DmgType.PHYSICAL, null, 0, 20, 5, 20, 0.3,
                 "표식을 새긴 적은 도망칠 수 없다");
         add("sniper_flash", "섬광 사수", "sniper", 3, "sniper_marksman", DmgType.PHYSICAL, null, 0, 16, 10, 20, 0.3,
                 "하늘을 뒤덮는 화살비");
-        add("sniper_assassin", "암살 저격수", "sniper", 2, "sniper", DmgType.PHYSICAL, null, 0, 10, 10, 8, 0.2,
-                "그림자에 숨어 약점을 노린다");
-        add("sniper_shadow", "그림자 추적자", "sniper", 3, "sniper_assassin", DmgType.PHYSICAL, null, 0, 18, 12, 15, 0.3,
+        add("sniper_assassin", "잠복 사수", "sniper", 2, "sniper", DmgType.PHYSICAL, null, 0, 10, 10, 8, 0.2,
+                "숨어서 기회를 노리는 전술 저격");
+        add("sniper_shadow", "그림자 저격수", "sniper", 3, "sniper_assassin", DmgType.PHYSICAL, null, 0, 18, 12, 15, 0.3,
                 "빈사 상태의 적을 처형한다");
         add("sniper_bomber", "폭약 전문가", "sniper", 3, "sniper_assassin", DmgType.PHYSICAL, null, 0, 18, 6, 25, 0.3,
                 "화살 끝에 화약을 묶었다");
@@ -89,7 +90,7 @@ public final class Jobs {
                 "천 개의 창이 소용돌이친다");
 
         // ================= 뱀파이어 (마법/주문력, 흡혈) =================
-        add("vampire", "뱀파이어", "vampire", 1, null, DmgType.MAGIC, Material.IRON_SWORD, 8, 2, 4, 8, 0.0,
+        add("vampire", "뱀파이어", "vampire", 1, null, DmgType.MAGIC, Material.IRON_HOE, 8, 2, 4, 8, 0.0,
                 "피의 마법을 다룬다. 모든 피해의 10%를 흡혈 (스킬은 주문력, 칼질은 물리피해)");
         add("vampire_bloodmage", "혈마법사", "vampire", 2, "vampire", DmgType.MAGIC, null, 16, 0, 4, 12, 0.0,
                 "자신의 피를 대가로 폭발적인 마법을 쓴다");
@@ -138,21 +139,53 @@ public final class Jobs {
     }
 
     static {
-        // ================= 검사 (물리, 한손 장검 · 빠른 연속 공격) =================
-        add("swordsman", "검사", "swordsman", 1, null, DmgType.PHYSICAL, Material.IRON_SWORD, 0, 6, 6, 8, 0.2,
-                "한손 장검으로 빠르게 베고 받아친다. 반격 자세로 적의 공격을 흘려 낸다");
-        add("swordsman_saint", "검성", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 12, 8, 12, 0.2,
-                "검 하나로 모든 것을 베는 정통 검술");
-        add("swordsman_god", "검신", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 20, 10, 18, 0.3,
-                "검의 경지에 오른 자. 베기마다 검기가 날아간다");
-        add("swordsman_iai", "발도술사", "swordsman", 3, "swordsman_saint", DmgType.PHYSICAL, null, 0, 24, 6, 15, 0.3,
-                "칼집에서 뽑는 한순간에 모든 것을 끝낸다");
-        add("swordsman_magic", "마검사", "swordsman", 2, "swordsman", DmgType.PHYSICAL, null, 0, 10, 6, 16, 0.3,
-                "검에 기운을 실어 날린다");
-        add("swordsman_dark", "어둠의 마검사", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 18, 6, 22, 0.3,
-                "어둠을 두른 검, 베면 생명을 빼앗는다");
-        add("swordsman_rune", "룬 나이트", "swordsman", 3, "swordsman_magic", DmgType.PHYSICAL, null, 0, 16, 6, 35, 0.5,
-                "검에 룬을 새겨 공격과 방어를 함께 올린다");
+        // ================= 암살자 (물리, 단검 · 순간 폭딜) =================
+        add("assassin", "암살자", "assassin", 1, null, DmgType.PHYSICAL, Material.IRON_SWORD, 0, 7, 10, 4, 0.2,
+                "단검으로 적의 등 뒤를 노린다. 뒤에서 때리면 피해 1.3배");
+        add("assassin_shadow", "그림자", "assassin", 2, "assassin", DmgType.PHYSICAL, null, 0, 13, 14, 8, 0.2,
+                "그림자 속을 걷는 자");
+        add("assassin_ninja", "닌자", "assassin", 3, "assassin_shadow", DmgType.PHYSICAL, null, 0, 20, 20, 12, 0.3,
+                "분신과 표창으로 전장을 휘젓는다");
+        add("assassin_reaper", "사신", "assassin", 3, "assassin_shadow", DmgType.PHYSICAL, null, 0, 26, 12, 10, 0.2,
+                "목숨을 거두는 일격");
+        add("assassin_poison", "독술사", "assassin", 2, "assassin", DmgType.PHYSICAL, null, 0, 11, 10, 12, 0.3,
+                "칼날에 독을 바른다");
+        add("assassin_venom", "맹독술사", "assassin", 3, "assassin_poison", DmgType.PHYSICAL, null, 0, 18, 12, 20, 0.4,
+                "한 번 중독되면 빠져나갈 수 없다");
+        add("assassin_mist", "독안개 암살자", "assassin", 3, "assassin_poison", DmgType.PHYSICAL, null, 0, 16, 14, 22, 0.4,
+                "독안개로 무리를 한꺼번에 녹인다");
+
+        // ================= 궁수 (물리, 단궁 · 빠른 연사와 기동) =================
+        add("archer", "궁수", "archer", 1, null, DmgType.PHYSICAL, Material.BOW, 0, 5, 8, 8, 0.3,
+                "가벼운 단궁으로 움직이며 쏜다. 저격수보다 약하지만 빠르고 많이 쏜다");
+        add("archer_rapid", "연사수", "archer", 2, "archer", DmgType.PHYSICAL, null, 0, 10, 10, 12, 0.3,
+                "쉬지 않고 쏟아지는 화살");
+        add("archer_storm", "폭풍 궁수", "archer", 3, "archer_rapid", DmgType.PHYSICAL, null, 0, 16, 14, 18, 0.4,
+                "바람을 실은 화살 폭풍");
+        add("archer_element", "정령 궁수", "archer", 3, "archer_rapid", DmgType.PHYSICAL, null, 0, 16, 10, 20, 0.4,
+                "불·얼음·번개 화살을 번갈아 쏜다");
+        add("archer_ranger", "레인저", "archer", 2, "archer", DmgType.PHYSICAL, null, 0, 9, 12, 14, 0.4,
+                "숲을 누비는 사냥꾼, 덫과 함정의 달인");
+        add("archer_beast", "야수 사냥꾼", "archer", 3, "archer_ranger", DmgType.PHYSICAL, null, 0, 15, 14, 24, 0.5,
+                "늑대와 함께 사냥한다");
+        add("archer_trapper", "덫 사냥꾼", "archer", 3, "archer_ranger", DmgType.PHYSICAL, null, 0, 17, 12, 20, 0.4,
+                "덫과 폭탄 화살로 길목을 지킨다");
+
+        // ================= 마법사 (마법/주문력 · 원소 광역) =================
+        add("mage", "마법사", "mage", 1, null, DmgType.MAGIC, Material.STICK, 12, 0, 2, 6, 0.3,
+                "마법봉으로 원소 마법을 쓴다. 약하지만 광역 피해가 가장 강하다");
+        add("mage_fire", "화염술사", "mage", 2, "mage", DmgType.MAGIC, null, 22, 0, 2, 10, 0.3,
+                "모든 것을 태우는 불꽃");
+        add("mage_meteor", "대마도사", "mage", 3, "mage_fire", DmgType.MAGIC, null, 36, 0, 2, 15, 0.4,
+                "하늘에서 별을 떨어뜨린다");
+        add("mage_inferno", "업화의 마녀", "mage", 3, "mage_fire", DmgType.MAGIC, null, 32, 0, 4, 18, 0.4,
+                "지나간 자리는 불바다가 된다");
+        add("mage_frost", "빙결술사", "mage", 2, "mage", DmgType.MAGIC, null, 18, 0, 2, 16, 0.4,
+                "얼음으로 적을 묶는다");
+        add("mage_blizzard", "눈보라의 현자", "mage", 3, "mage_frost", DmgType.MAGIC, null, 30, 0, 2, 24, 0.5,
+                "끝없는 눈보라");
+        add("mage_time", "시공술사", "mage", 3, "mage_frost", DmgType.MAGIC, null, 28, 0, 6, 20, 0.5,
+                "시간을 멈추고 공간을 접는다");
 
         // ================= 전사 (물리, 양손 망치 · 강인함과 광역) =================
         add("warrior", "전사", "warrior", 1, null, DmgType.PHYSICAL, Material.IRON_AXE, 0, 6, 0, 20, 0.4,
@@ -175,9 +208,13 @@ public final class Jobs {
         return id == null ? null : ALL.get(id);
     }
 
+    /** 직업 선택 화면에 보이는 순서 */
+    public static final List<String> ORDER = List.of("warrior", "lancer", "tank", "assassin", "vampire",
+            "archer", "sniper", "mage", "cleric", "prayer");
+
     public static List<JobDef> roots() {
         List<JobDef> l = new ArrayList<>();
-        for (JobDef d : ALL.values()) if (d.tier() == 1) l.add(d);
+        for (String id : ORDER) { JobDef d = ALL.get(id); if (d != null) l.add(d); }
         return l;
     }
 

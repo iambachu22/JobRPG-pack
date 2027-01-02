@@ -20,6 +20,11 @@ public final class C {
         return AMP.deserialize(s == null ? "" : s).decoration(TextDecoration.ITALIC, false);
     }
 
+    /** 컴포넌트 → 색 없는 글자 */
+    public static String plain(Component c) {
+        return c == null ? "" : strip(AMP.serialize(c));
+    }
+
     public static String strip(String s) {
         return s == null ? "" : s.replaceAll("&[0-9a-fk-orA-FK-OR]", "");
     }
