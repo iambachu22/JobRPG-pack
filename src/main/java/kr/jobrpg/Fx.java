@@ -91,7 +91,14 @@ public final class Fx {
             case "prayer" -> 1.3;
             case "sniper", "archer" -> 1.25;
             default -> 1.0;
-        } * (Village.buff(pl().data(p), "power") ? 1.2 : 1.0);
+        } * nerf(p) * (Village.buff(pl().data(p), "power") ? 1.2 : 1.0);
+    }
+
+    /** 전체 딜 하향: 궁수·저격수·직업 없는 초보 제외 75% */
+    public static double nerf(Player p) {
+        String line = Jobs.line(pl().data(p));
+        if (line == null || line.equals("archer") || line.equals("sniper")) return 1.0;
+        return 0.75;
     }
 
     /** 스킬 피해. amount 는 감소 전 수치 */

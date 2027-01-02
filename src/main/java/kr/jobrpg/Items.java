@@ -394,9 +394,21 @@ public final class Items {
     }
 
     /** 손에 든 장비 강화. 결과 메시지를 돌려줌 */
+    /** 강화할 장비 칸: 고른 칸 → 손 → 입은 갑옷·가방의 첫 장비 */
+    public static int enhanceSlot(Player p) {
+        PlayerData d = JobRPG.get().data(p);
+        org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+        if (d.enhSlot >= 0 && d.enhSlot < inv.getSize() && isGear(inv.getItem(d.enhSlot))) return d.enhSlot;
+        if (isGear(inv.getItemInMainHand())) return inv.getHeldItemSlot();
+        for (int i = 0; i < 36; i++) if (isWeapon(inv.getItem(i))) return i;
+        for (int i = 0; i < inv.getSize(); i++) if (isGear(inv.getItem(i))) return i;
+        return -1;
+    }
+
     public static String enhance(Player p) {
-        ItemStack it = p.getInventory().getItemInMainHand();
-        if (!isGear(it)) return "&c강화할 장비를 손에 들어주세요";
+        int slot = enhanceSlot(p);
+        ItemStack it = slot < 0 ? null : p.getInventory().getItem(slot);
+        if (!isGear(it)) return "&c가방에 강화할 장비가 없어요";
         if ("starter".equals(it.getItemMeta().getPersistentDataContainer().get(k("gear"), S))) return "&c초보자의 목검은 강화할 수 없어요";
         int enh = intTag(it, "enh");
         if (enh >= MAX_ENH) return "&e이미 최대 강화(+15)입니다";
@@ -415,7 +427,7 @@ public final class Items {
             Village.onEnhance(p);
             msg = "&a&l강화 성공! &e+" + (enh + 1);
         } else if (enh >= 10 && ThreadLocalRandom.current().nextInt(100) < 10) {
-            p.getInventory().setItemInMainHand(null);
+            p.getInventory().setItem(slot, null);
             return "&4&l강화 실패... 장비가 파괴되었습니다";
         } else if (enh >= 5) {
             m.getPersistentDataContainer().set(k("enh"), I, enh - 1);
@@ -425,7 +437,7 @@ public final class Items {
         }
         it.setItemMeta(m);
         render(it);
-        p.getInventory().setItemInMainHand(it);
+        p.getInventory().setItem(slot, it);
         return msg;
     }
 }

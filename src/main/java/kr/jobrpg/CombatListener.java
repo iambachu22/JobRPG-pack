@@ -25,6 +25,39 @@ public class CombatListener implements Listener {
 
     public CombatListener(JobRPG pl) { this.pl = pl; }
 
+    /** 헛손질 보정: 빗나간 평타도 조준선 근처 몬스터에 맞게 (넓은 판정) */
+    @EventHandler(ignoreCancelled = false)
+    public void onWhiff(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (e.getAction() != org.bukkit.event.block.Action.LEFT_CLICK_AIR && e.getAction() != org.bukkit.event.block.Action.LEFT_CLICK_BLOCK) return;
+        if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        Player p = e.getPlayer();
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (Gui.isMenuItem(hand)) return;
+        Items.WType wt = Items.wtype(hand);
+        if (wt == Items.WType.BOW || wt == Items.WType.SHORTBOW) return;
+        MobManager mm = pl.mobs();
+        double reach = 4.6;
+        org.bukkit.Location eye = p.getEyeLocation();
+        LivingEntity best = null;
+        double bestD = 1e9;
+        for (Entity en : p.getNearbyEntities(reach + 2, reach + 2, reach + 2)) {
+            if (!(en instanceof LivingEntity le) || !mm.isCustom(le) || le.isDead()) continue;
+            ActiveMob am = mm.get(le);
+            double pad = 0.55 + (am == null ? 0.3 : am.modelScale * 0.35);
+            org.bukkit.util.BoundingBox box = le.getBoundingBox().clone().expand(pad);
+            org.bukkit.util.RayTraceResult r = box.rayTrace(eye.toVector(), eye.getDirection(), reach);
+            if (r == null) continue;
+            double dd = r.getHitPosition().distanceSquared(eye.toVector());
+            if (dd < bestD) { bestD = dd; best = le; }
+        }
+        if (best == null) return;
+        // 블록에 가려지면 안 됨
+        org.bukkit.util.RayTraceResult block = p.getWorld().rayTraceBlocks(eye, eye.getDirection(), Math.sqrt(bestD), org.bukkit.FluidCollisionMode.NEVER, true);
+        if (block != null && block.getHitBlock() != null) return;
+        if (e.getAction() == org.bukkit.event.block.Action.LEFT_CLICK_BLOCK) e.setCancelled(true);
+        p.attack(best);
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent ev) {
         Entity victim = ev.getEntity();
@@ -101,6 +134,7 @@ public class CombatListener implements Listener {
             }
             dmg += Traits.proc(attacker, target, dmg, false);
             if (Village.buff(d, "power")) dmg *= 1.2;
+            if (damager instanceof Player) dmg *= Fx.nerf(attacker);
             if (d.job == null) dmg = (dmg + 4 + pl.stat(attacker, Stat.AP) * 0.6) * 1.5;   // 초보 보호 (직업 얻기 전, 마법 무기도 잘 맞게)
             dmg = Fx.reduce(target, dmg, DmgType.PHYSICAL) * Fx.markMult(attacker, target) * (d.powerUntil > Fx.now() ? 1.3 : 1.0);
             ev.setDamage(dmg);

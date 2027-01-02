@@ -37,12 +37,12 @@ public class Dungeons implements InventoryHolder {
                       int x, int y, int z, Material floor, Material wall, Material light, long gold, int souls) {}
 
     public static final List<Def> ALL = List.of(
-            new Def("goblin", "&a고블린 소굴", 15, 10, new String[]{"goblin_scout", "field_bandit", "moss_wolf"}, "goblin_chief", 800,
-                    -1300, 230, -1300, Material.MOSSY_COBBLESTONE, Material.COBBLESTONE_WALL, Material.LANTERN, 2000, 3),
-            new Def("tomb", "&6파라오의 무덤", 40, 30, new String[]{"mummy_warrior", "sand_scorpion", "desert_nomad"}, "sand_pharaoh", 4000,
-                    -1300, 230, -1200, Material.CUT_SANDSTONE, Material.SANDSTONE_WALL, Material.SOUL_LANTERN, 8000, 8),
-            new Def("abyss", "&5심연의 균열", 75, 60, new String[]{"shadow_knight", "void_wraith", "abyss_spider"}, "abyss_watcher", 15000,
-                    -1300, 230, -1100, Material.DEEPSLATE_TILES, Material.DEEPSLATE_TILE_WALL, Material.SOUL_LANTERN, 25000, 20));
+            new Def("goblin", "&a고블린 소굴", 15, 10, new String[]{"goblin_scout", "field_bandit", "moss_wolf"}, "goblin_chief", 1200,
+                    -1300, 230, -1300, Material.MOSSY_COBBLESTONE, Material.COBBLESTONE_WALL, Material.LANTERN, 1300, 2),
+            new Def("tomb", "&6파라오의 무덤", 40, 30, new String[]{"mummy_warrior", "sand_scorpion", "desert_nomad"}, "sand_pharaoh", 6000,
+                    -1300, 230, -1200, Material.CUT_SANDSTONE, Material.SANDSTONE_WALL, Material.SOUL_LANTERN, 5000, 5),
+            new Def("abyss", "&5심연의 균열", 75, 60, new String[]{"shadow_knight", "void_wraith", "abyss_spider"}, "abyss_watcher", 22000,
+                    -1300, 230, -1100, Material.DEEPSLATE_TILES, Material.DEEPSLATE_TILE_WALL, Material.SOUL_LANTERN, 16000, 13));
 
     private static final String[] TIER = {"&a초급", "&6중급", "&5상급"};
     private static final int HALF = 14;
@@ -203,8 +203,8 @@ public class Dungeons implements InventoryHolder {
                 PlayerData pd = JobRPG.get().data(p);
                 pd.gold += d.gold();
                 pd.souls += d.souls();
-                JobRPG.get().giveXp(p, d.level() * 60);
-                for (ItemStack it : Items.rollDrops(d.level() + 5, true, null)) p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+                JobRPG.get().giveXp(p, d.level() * 40);
+                for (ItemStack it : Items.rollDrops(d.level() + 2, true, null)) p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
                 p.showTitle(net.kyori.adventure.title.Title.title(C.t("&6&l던전 클리어!"), C.t("&6+" + d.gold() + "G &d+" + d.souls() + " 영혼석 &7+ 장비")));
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             } else p.sendMessage(C.t("&c[던전] 실패했어요"));

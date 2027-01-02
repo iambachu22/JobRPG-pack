@@ -260,7 +260,7 @@ public class Gui implements InventoryHolder {
                 "", "&e클릭: 지역 방향 안내")), "where");
         g.put(29, C.item(Material.WRITABLE_BOOK, "&6&l퀘스트", List.of("&6메인: &f" + (Village.current(d) == null ? "완료" : Village.current(d).title()), "&7반복 의뢰 진행 중 " + d.quests.size() + "개", "&7메인 퀘스트는 대장장이·상인, 반복 의뢰는 상인")), "journal");
         g.put(30, C.item(Material.OAK_SIGN, "&f&l조작법", List.of("&7스킬 키: Q · F · 웅크리기+Q · 웅크리기+F", "&7메뉴 → 스킬에서 키에 스킬을 넣음", "&7직업 무기를 들고 있어야 발동", "&7기도술사: 웅크리고 가만히 = 신앙심 충전")), "help");
-        g.put(31, C.item(Material.ANVIL, "&e&l강화", List.of("&7손에 든 무기·갑옷을 강화석으로 강화", "&7+15까지 · 강화 1단계마다 스탯 +8%")), "enhance");
+        g.put(31, C.item(Material.ANVIL, "&e&l강화", List.of("&7가방 속 무기·갑옷을 골라 강화석으로 강화", "&7+15까지 · 강화 1단계마다 스탯 +8%")), "enhance");
         g.put(32, C.item(Material.COMPARATOR, "&7&l설정", List.of("&7HUD · 피해 숫자 표시 켜고 끄기")), "settings");
         g.put(40, C.item(Material.BARRIER, "&c닫기", List.of()), "close");
         p.openInventory(g.inv);
@@ -432,12 +432,19 @@ public class Gui implements InventoryHolder {
         Gui g = new Gui(Type.ENHANCE);
         g.inv = Bukkit.createInventory(g, 27, C.t("&8장비 강화"));
         for (int i = 0; i < 27; i++) g.inv.setItem(i, filler());
-        ItemStack hand = p.getInventory().getItemInMainHand();
+        int es = Items.enhanceSlot(p);
+        ItemStack hand = es < 0 ? null : p.getInventory().getItem(es);
+        g.inv.setItem(4, C.item(Material.HOPPER, "&e강화할 장비 고르기", List.of("&7아래 내 가방(입은 갑옷 포함)에서", "&7장비를 클릭하면 그 장비를 강화해요", "&8손에 안 들어도 돼요")));
         if (!Items.isGear(hand)) {
-            g.inv.setItem(13, C.item(Material.BARRIER, "&c손에 장비가 없습니다", List.of("&7강화할 무기나 갑옷을 손에 들고", "&7다시 메뉴 → 강화를 눌러주세요")));
+            g.inv.setItem(13, C.item(Material.BARRIER, "&c강화할 장비가 없어요", List.of("&7무기나 갑옷을 가방에 넣고", "&7아래 가방에서 클릭해 주세요")));
         } else {
             int enh = Items.intTag(hand, "enh");
-            g.inv.setItem(13, hand.clone());
+            ItemStack show = hand.clone();
+            var sm = show.getItemMeta();
+            List<net.kyori.adventure.text.Component> sl = sm.lore() == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(sm.lore());
+            sl.add(0, C.t("&a▶ 강화할 장비"));
+            sm.lore(sl); show.setItemMeta(sm);
+            g.inv.setItem(13, show);
             if (enh >= Items.MAX_ENH) {
                 g.inv.setItem(15, C.item(Material.NETHER_STAR, "&6&l최대 강화 완료", List.of("&7+15 입니다")));
             } else {
@@ -490,6 +497,14 @@ public class Gui implements InventoryHolder {
             if (!(e.getInventory().getHolder() instanceof Gui g)) return;
             e.setCancelled(true);
             if (!(e.getWhoClicked() instanceof Player p)) return;
+            if (g.type == Type.ENHANCE && e.getClickedInventory() == p.getInventory()) {
+                if (Items.isGear(e.getCurrentItem())) {
+                    pl.data(p).enhSlot = e.getSlot();
+                    p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+                    openEnhance(p);
+                }
+                return;
+            }
             if (e.getClickedInventory() != e.getInventory()) return;
             String key = g.slots.get(e.getRawSlot());
             if (key == null) return;

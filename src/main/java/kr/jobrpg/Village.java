@@ -434,7 +434,7 @@ public class Village implements InventoryHolder {
     static final List<Buff> BUFFS = List.of(
             new Buff("power", "&c힘의 물약", "주는 피해 +20%", 1500, 10, Material.BLAZE_POWDER),
             new Buff("guard", "&9수호의 물약", "받는 피해 -15%", 1500, 10, Material.IRON_NUGGET),
-            new Buff("exp", "&a지식의 주문서", "얻는 경험치 +50%", 3000, 30, Material.EXPERIENCE_BOTTLE),
+            new Buff("exp", "&a지식의 주문서", "얻는 경험치 +25%", 3000, 30, Material.EXPERIENCE_BOTTLE),
             new Buff("luck", "&e행운의 주문서", "장비·강화석 드롭 +50%", 3000, 30, Material.RABBIT_FOOT),
             new Buff("speed", "&f바람의 물약", "이동속도 +20%", 800, 10, Material.FEATHER));
 

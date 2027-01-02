@@ -376,7 +376,7 @@ public final class JobRPG extends JavaPlugin {
     public void giveXp(Player p, double amount) {
         PlayerData d = data(p);
         if (d.level >= Jobs.MAX_LEVEL) return;
-        if (Village.buff(d, "exp")) amount *= 1.5;
+        if (Village.buff(d, "exp")) amount *= 1.25;
         d.xp += amount;
         Fx.bar(p, "&b+" + C.num(amount) + " EXP");
         boolean up = false;
