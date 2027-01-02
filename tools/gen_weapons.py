@@ -622,7 +622,13 @@ def build(assets):
                                   "on_false": {"type": "minecraft:model", "model": f"jobrpg:item/weapon/{nm}"},
                                   "on_true": {"type": "minecraft:model", "model": f"jobrpg:item/weapon/{nm}_pull"}}}
             else:
-                item = {"model": {"type": "minecraft:model", "model": f"jobrpg:item/weapon/{nm}"}}
+                # 손에 들 때·바닥·액자: 입체 모델 / 가방 칸: 평면 그림
+                from weapon3d import model as model3d
+                json.dump(model3d(im, f"jobrpg:item/weapon/{nm}", tome=(kind == "tome")),
+                          open(os.path.join(assets, f"models/item/weapon/{nm}_3d.json"), "w"), separators=(",", ":"))
+                item = {"model": {"type": "minecraft:select", "property": "minecraft:display_context",
+                                  "cases": [{"when": "gui", "model": {"type": "minecraft:model", "model": f"jobrpg:item/weapon/{nm}"}}],
+                                  "fallback": {"type": "minecraft:model", "model": f"jobrpg:item/weapon/{nm}_3d"}}}
             json.dump(item, open(os.path.join(assets, f"items/weapon/{nm}.json"), "w"))
     for t in (1, 2, 3):
         im = stone(t)

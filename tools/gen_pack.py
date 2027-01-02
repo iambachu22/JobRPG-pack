@@ -16,19 +16,19 @@ def hx(s):
 class M:
     def __init__(self, pal):
         self.boxes = []; self.pal = pal
-    def b(self, f, t, c, rot=None):
+    def b(self, f, t, c, rot=None, tag=None):
         col = self.pal.get(c, c)
-        self.boxes.append((list(f), list(t), col, rot))
+        self.boxes.append((list(f), list(t), col, rot, c, tag))
         return self
-    def mirror(self, f, t, c, rot=None):
+    def mirror(self, f, t, c, rot=None, tag=None):
         """x 축 기준(8) 좌우 대칭 한 쌍"""
-        self.b(f, t, c, rot)
+        self.b(f, t, c, rot, tag)
         f2 = [16 - t[0], f[1], f[2]]; t2 = [16 - f[0], t[1], t[2]]
         r2 = None
         if rot:
             r2 = dict(rot); r2["origin"] = [16 - rot["origin"][0], rot["origin"][1], rot["origin"][2]]
             if rot["axis"] in ("y", "z"): r2["angle"] = -rot["angle"]
-        self.b(f2, t2, c, r2)
+        self.b(f2, t2, c, r2, tag)
         return self
 
 def R(angle, axis, origin):
@@ -37,9 +37,16 @@ def R(angle, axis, origin):
 # 앞쪽 = z 가 작은 쪽(-Z).  발 = y 0.  중심 x,z = 8
 def biped(m, o):
     m.mirror((4.5, 0, 6.5), (7.5, 7, 9.5), "second")                    # 다리
+    m.mirror((4.3, 0, 6.2), (7.7, 2.2, 9.8), "dark")                     # 장화
+    m.mirror((4.4, 0, 5.6), (7.6, 1.2, 6.3), "dark")                     # 장화 코
     m.b((4, 7, 5.5), (12, 15, 10.5), "main")                           # 몸통
+    m.b((4.6, 9.5, 5.2), (11.4, 14.2, 5.6), "light")                    # 가슴판
+    m.b((3.8, 7, 5.3), (12.2, 8.2, 10.7), "belt"); m.b((7.2, 7.1, 5.0), (8.8, 8.1, 5.3), "buckle")   # 허리띠
     m.mirror((1, 7.5, 6.5), (4, 15, 9.5), "skin")                       # 팔
-    m.b((5, 15, 5), (11, 21, 11), "skin")                              # 머리
+    m.mirror((0.7, 11.2, 6.2), (4.3, 15.3, 9.8), "main")                 # 소매
+    m.mirror((1.2, 6.3, 6.7), (3.8, 7.6, 9.3), "skin")                   # 손
+    m.b((5, 15, 5), (11, 21, 11), "skin", tag="head")                  # 머리
+    m.b((7.5, 16.6, 4.6), (8.5, 17.8, 5.0), "skin")                     # 코
     m.mirror((6, 17.5, 4.6), (7.5, 19, 5), "eye")                       # 눈
     if "ears" in o: m.mirror((2.5, 18, 7), (5, 19.5, 8.5), "skin", R(-22.5, "z", (5, 18, 7)))
     if "tusks" in o: m.mirror((6.2, 15.3, 4.6), (7, 16.8, 5), "#f2ecd8")
@@ -94,10 +101,15 @@ def quadruped(m, o):
     by = (4, 9) if long else (5, 11)
     m.b((4.5, by[0], 2), (11.5, by[1], 14), "main")
     ly = by[0]
-    for z in (2.5, 11.5): m.mirror((4.2, 0, z), (6.2, ly, z + 2), "second")
+    for z in (2.5, 11.5):
+        m.mirror((4.2, 0, z), (6.2, ly, z + 2), "second")
+        m.mirror((4.0, 0, z - 0.4), (6.4, 1.2, z + 2.2), "dark")        # 발
+    m.b((5, by[0] - 0.3, 3), (11, by[0] + 0.6, 13), "light")            # 배
     hy = (6, 12) if long else (7, 13)
     m.b((5, hy[0], -4), (11, hy[1], 2), "main")
     m.b((6.2, hy[0] + .3, -7), (9.8, hy[0] + 3, -4), "second")
+    m.b((7.2, hy[0] + 2.2, -7.3), (8.8, hy[0] + 3.1, -7), "#1a1416")       # 코
+    m.b((6.6, hy[0] + .1, -6.8), (9.4, hy[0] + .6, -5), "#f2ecd8")          # 이빨
     m.mirror((5.6, hy[1] - 2.5, -4.4), (7, hy[1] - 1.2, -4), "eye")
     if "ears" in o: m.mirror((5.3, hy[1], -2), (7, hy[1] + 2.5, -1), "main")
     if "tusks" in o: m.mirror((5.8, hy[0] + .5, -7.5), (6.6, hy[0] + 3.5, -6.8), "#f2ecd8")
@@ -117,6 +129,8 @@ def insect(m, o):
     m.b((4, 3, 3), (12, 7, 13), "main")
     m.b((5.5, 3.5, -1), (10.5, 6.8, 3), "second")
     m.mirror((6, 5.5, -1.4), (7.2, 6.5, -1), "eye")
+    m.mirror((5.2, 3.4, -3), (6.6, 4.4, -0.8), "accent", R(-22.5, "y", (6, 4, -1)))   # 턱
+    for z in (5.5, 8.5, 11.5): m.b((3.8, 6.8, z), (12.2, 7.3, z + 0.6), "dark")       # 마디
     for z in (4, 7.5, 11):
         m.mirror((0, 2.5, z), (4, 3.5, z + 1.2), "second", R(-22.5, "z", (4, 3, z)))
         m.mirror((-0.5, 0, z), (0.7, 3, z + 1.2), "second")
@@ -174,6 +188,8 @@ def golem(m, o):
     m.mirror((3, 0, 5), (7, 8, 10), "second")
     m.b((1, 8, 3), (15, 20, 12), "main")
     m.mirror((-3, 4, 5), (1, 19, 10), "second")
+    m.mirror((-3.6, 1.5, 4.4), (1.6, 5.5, 10.6), "dark")                 # 주먹
+    m.mirror((-3.8, 16.5, 4), (2.2, 21, 11), "main")                     # 어깨 바위
     m.b((5, 19, 2), (11, 25, 8), "skin")
     m.mirror((6, 21.5, 1.6), (7.5, 23, 2), "eye")
     if "moss" in o:
@@ -327,27 +343,73 @@ def tile_img(rgb, rnd, eye=False):
             im.putpixel((x, y), (*c, 255))
     return im
 
+TPL_MAT = {
+    "biped": dict(main="cloth", second="cloth", skin="skin", accent="metal", light="cloth", dark="cloth"),
+    "quadruped": dict(main="fur", second="fur", skin="fur", accent="crystal", light="fur", dark="fur"),
+    "insect": dict(main="chitin", second="chitin", skin="chitin", accent="crystal", dark="chitin"),
+    "blob": dict(main="goo", second="goo", skin="goo", accent="smooth"),
+    "floating": dict(main="smooth", second="cloth", skin="smooth", accent="crystal"),
+    "golem": dict(main="stone", second="stone", skin="stone", accent="crystal", dark="stone"),
+    "serpent": dict(main="scales", second="scales", skin="scales", accent="crystal"),
+}
+
+def _mat(tpl, key, rgb):
+    if key == "eye": return "eye"
+    if key == "belt": return "cloth"
+    if key == "buckle": return "metal"
+    m = TPL_MAT.get(tpl, {}).get(key)
+    if m: return m
+    r, g, b = rgb
+    if (max(rgb) - min(rgb) < 40 and sum(rgb) / 3 > 150) or (r > 200 and g > 150 and b < 110): return "metal"
+    return "smooth"
+
 def build_model(mid, d):
-    m = M({k: v for k, v in d["pal"].items()})
+    import mobtex
+    pal = dict(d["pal"])
+    sec, mn = hx(pal["second"]), hx(pal["main"])
+    pal.setdefault("dark", "#%02x%02x%02x" % tuple(int(c * 0.55) for c in sec))
+    pal.setdefault("light", "#%02x%02x%02x" % tuple(min(255, int(c * 1.18 + 12)) for c in mn))
+    pal.setdefault("belt", "#3a2a1a"); pal.setdefault("buckle", "#e0b84a")
+    m = M(pal)
     TEMPLATES[d["tpl"]](m, d["opts"])
     rnd = random.Random(mid)
-    colors = []
-    for _, _, c, _ in m.boxes:
-        if c not in colors: colors.append(c)
-    assert len(colors) <= 64, mid
-    atlas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    eye = d["pal"]["eye"]
-    for i, c in enumerate(colors):
-        atlas.paste(tile_img(hx(c), rnd, eye=(c == eye)), ((i % 8) * 8, (i // 8) * 8))
+    tiles = {}      # (색, 재질, 면, 얼굴) → 칸 번호
+    order = []
+    def want(col, mat, face, head):
+        k = (col, mat, face, head)
+        if k not in tiles: tiles[k] = len(order); order.append(k)
+        return tiles[k]
+    plan = []
+    for f, t, col, rot, key, tag in m.boxes:
+        mat = _mat(d["tpl"], key, hx(col))
+        head = tag == "head" and key == "skin"
+        fs = {}
+        for fc in ("north", "south", "east", "west", "up", "down"):
+            face = "top" if fc == "up" else "bottom" if fc == "down" else "side"
+            fs[fc] = want(col, mat, face, head and fc == "north")
+        plan.append((f, t, rot, fs))
+    n = len(order)
+    grid = 8 if n <= 64 else 16
+    assert n <= grid * grid, (mid, n)
+    size = grid * 16
+    atlas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for i, (col, mat, face, head) in enumerate(order):
+        rgb = hx(col)
+        im = mobtex.face_tile(rgb, random.Random(mid + col)) if head else mobtex.tile(rgb, mat, face, random.Random(f"{mid}{col}{mat}{face}"))
+        atlas.paste(im, ((i % grid) * 16, (i // grid) * 16))
+    unit = 16.0 / grid
     elements = []
-    for f, t, c, rot in m.boxes:
+    for f, t, rot, fs in plan:
+        f = list(f); t = list(t)
         for a in range(3):
             f[a] = max(-16, min(32, f[a])); t[a] = max(-16, min(32, t[a]))
             if t[a] - f[a] < 0.05: t[a] = f[a] + 0.05
-        i = colors.index(c); u, v = (i % 8) * 2, (i // 8) * 2
-        uv = [u + .1, v + .1, u + 1.9, v + 1.9]
-        el = {"from": [round(x, 3) for x in f], "to": [round(x, 3) for x in t],
-              "faces": {fc: {"uv": uv, "texture": "#t"} for fc in ("north", "south", "east", "west", "up", "down")}}
+        faces = {}
+        for fc, i in fs.items():
+            u, v = (i % grid) * unit, (i // grid) * unit
+            e = unit * 0.02
+            faces[fc] = {"uv": [round(u + e, 4), round(v + e, 4), round(u + unit - e, 4), round(v + unit - e, 4)], "texture": "#t"}
+        el = {"from": [round(x, 3) for x in f], "to": [round(x, 3) for x in t], "faces": faces}
         if rot: el["rotation"] = {"angle": rot["angle"], "axis": rot["axis"], "origin": [round(x, 3) for x in rot["origin"]]}
         elements.append(el)
     model = {"textures": {"t": f"jobrpg:item/mob/{mid}", "particle": f"jobrpg:item/mob/{mid}"}, "elements": elements}
