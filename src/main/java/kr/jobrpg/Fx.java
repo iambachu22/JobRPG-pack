@@ -105,7 +105,8 @@ public final class Fx {
     public static void damage(Player src, LivingEntity t, double amount, DmgType type) {
         if (t == null || t == src || !t.isValid() || t.isDead()) return;
         if (t instanceof Player tp && !Arena.allowed(src, tp)) return;
-        double fin = reduce(t, amount, type) * markMult(src, t) * (pl().data(src).powerUntil > now() ? 1.3 : 1.0) * jobBuff(src);
+        boolean crit = amount >= 3 && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < CombatListener.critChance(pl().data(src));
+        double fin = reduce(t, amount, type) * markMult(src, t) * (pl().data(src).powerUntil > now() ? 1.3 : 1.0) * jobBuff(src) * (crit ? 1.5 : 1.0);
         t.setNoDamageTicks(0);
         GUARD = true;
         try {
@@ -113,7 +114,7 @@ public final class Fx {
         } finally {
             GUARD = false;
         }
-        indicator(t, fin, type, false);
+        indicator(t, fin, type, crit);
         afterHit(src, fin);
         Traits.onSkillHit(src, t, fin);
     }

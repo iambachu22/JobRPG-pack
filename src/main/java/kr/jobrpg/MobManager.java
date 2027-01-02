@@ -266,14 +266,22 @@ public class MobManager {
         if (i != null) i.setBaseValue(v);
     }
 
+    /** 레벨별 강함 배수: ~10레벨 그대로(초반은 약하게), 10~20 점점, 20부터 크게 강해짐 */
+    public static double power(int lv) {
+        if (lv <= 10) return 1.0;
+        if (lv <= 20) return 1.0 + 0.06 * (lv - 10);
+        return 1.6 + 0.035 * (lv - 20);
+    }
+
     public ActiveMob spawn(MobDef def, Location loc, int level, String regionId) {
         Class<? extends Entity> cls = def.base().getEntityClass();
         if (cls == null || !LivingEntity.class.isAssignableFrom(cls)) return null;
         int lv = Math.max(1, level);
-        double maxHp = def.hp() * (1 + 0.18 * (lv - 1)) * (def.boss() ? 8 : 1);
-        double atk = def.atk() * (1 + 0.10 * (lv - 1)) * (def.boss() ? 1.6 : 1);
-        double armor = def.armor() + 0.8 * lv;
-        double mr = def.mr() + 0.8 * lv;
+        double f = power(lv);
+        double maxHp = def.hp() * (1 + 0.18 * (lv - 1)) * (def.boss() ? 8 : 1) * f * (lv > 10 ? 1.2 : 1.0);
+        double atk = def.atk() * (1 + 0.10 * (lv - 1)) * (def.boss() ? 1.6 : 1) * f;
+        double armor = def.armor() + 0.8 * lv + (lv > 20 ? (lv - 20) * 0.6 : 0);
+        double mr = def.mr() + 0.8 * lv + (lv > 20 ? (lv - 20) * 0.6 : 0);
         double xp = def.xp() * (1 + 0.15 * (lv - 1)) * (def.boss() ? 15 : 1);
         double entScale = def.scale() * (def.base() == EntityType.VEX ? 2.0 : 1.0);
 
