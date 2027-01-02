@@ -1,0 +1,652 @@
+# JobRPG 커스텀 몹 설정
+# hp/atk/armor/mr 은 Lv1 기준. 레벨이 오르면 자동으로 강해짐
+#   체력 x(1+0.18*(레벨-1)), 공격력 x(1+0.10*(레벨-1)), 방어/마저 +0.8*레벨  (보스는 체력 x8, 공격 x1.6)
+# base: 움직임(AI)을 빌려올 바닐라 몹. 본체는 투명해지고 model(리소스팩 모델)이 대신 보임
+# abilities(피격 효과): poison slow burn wither freeze blind bleed weakness knockback lifesteal
+# boss-skills: slam summon roar nova charge root
+# drops: 재료:확률:이름
+mobs:
+  grass_slime:
+    name: 풀잎 슬라임
+    color: '&a'
+    base: SLIME
+    model: jobrpg:mob/grass_slime
+    scale: 0.9
+    hp: 22
+    atk: 3
+    armor: 2
+    mr: 2
+    xp: 8
+    boss: false
+    glow: false
+    sound: entity.slime.squish
+    abilities: []
+    drops:
+    - SLIME_BALL:0.5:&a끈적한 풀잎
+  wild_boar:
+    name: 들판 멧돼지
+    color: '&6'
+    base: HOGLIN
+    model: jobrpg:mob/wild_boar
+    scale: 0.85
+    hp: 34
+    atk: 5
+    armor: 6
+    mr: 3
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.hoglin.ambient
+    abilities:
+    - knockback
+    drops:
+    - PORKCHOP:0.7:&6멧돼지 고기
+    - LEATHER:0.4:&6거친 가죽
+    speed: 0.3
+  goblin_scout:
+    name: 고블린 정찰병
+    color: '&2'
+    base: ZOMBIE
+    model: jobrpg:mob/goblin_scout
+    scale: 0.8
+    hp: 28
+    atk: 5
+    armor: 4
+    mr: 4
+    xp: 10
+    boss: false
+    glow: false
+    sound: entity.zombie.ambient
+    abilities: []
+    drops:
+    - EMERALD:0.12:&a고블린 동전
+    - FLINT:0.5:&7고블린의 부싯돌
+    speed: 0.27
+  goblin_chief:
+    name: 고블린 족장 그룩
+    color: '&c'
+    base: ZOMBIE
+    model: jobrpg:mob/goblin_chief
+    scale: 1.8
+    hp: 45
+    atk: 7
+    armor: 8
+    mr: 6
+    xp: 14
+    boss: true
+    glow: false
+    sound: entity.zombie.ambient
+    abilities: []
+    drops:
+    - EMERALD:1.0:&a족장의 금고
+    - GOLD_INGOT:0.8:&e그룩의 금니
+    speed: 0.25
+    boss-skills:
+    - slam
+    - summon
+    - roar
+  moss_wolf:
+    name: 이끼 늑대
+    color: '&2'
+    base: HOGLIN
+    model: jobrpg:mob/moss_wolf
+    scale: 0.8
+    hp: 30
+    atk: 6
+    armor: 5
+    mr: 4
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.wolf.growl
+    abilities:
+    - bleed
+    drops:
+    - BONE:0.6:&2이끼 낀 송곳니
+    speed: 0.34
+  forest_troll:
+    name: 숲 트롤
+    color: '&2'
+    base: ZOMBIE
+    model: jobrpg:mob/forest_troll
+    scale: 0.95
+    hp: 55
+    atk: 7
+    armor: 10
+    mr: 3
+    xp: 15
+    boss: false
+    glow: false
+    sound: entity.ravager.ambient
+    abilities:
+    - knockback
+    drops:
+    - MOSS_BLOCK:0.5:&2트롤의 이끼
+    speed: 0.22
+  spore_shroom:
+    name: 독버섯 포자병
+    color: '&d'
+    base: SLIME
+    model: jobrpg:mob/spore_shroom
+    scale: 0.85
+    hp: 26
+    atk: 4
+    armor: 3
+    mr: 8
+    xp: 11
+    boss: false
+    glow: false
+    sound: block.fungus.break
+    abilities:
+    - poison
+    drops:
+    - RED_MUSHROOM:0.6:&d독포자 버섯
+  ancient_treant:
+    name: 고목의 수호자
+    color: '&2'
+    base: ZOMBIE
+    model: jobrpg:mob/ancient_treant
+    scale: 2.2
+    hp: 60
+    atk: 8
+    armor: 14
+    mr: 8
+    xp: 16
+    boss: true
+    glow: false
+    sound: block.wood.break
+    abilities:
+    - slow
+    drops:
+    - OAK_SAPLING:1.0:&2고목의 씨앗
+    - EMERALD:1.0:&a수호자의 보석
+    speed: 0.2
+    boss-skills:
+    - slam
+    - root
+    - summon
+  crab_warrior:
+    name: 집게 전사
+    color: '&c'
+    base: HOGLIN
+    model: jobrpg:mob/crab_warrior
+    scale: 0.8
+    hp: 32
+    atk: 5
+    armor: 12
+    mr: 3
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.turtle.ambient_land
+    abilities: []
+    drops:
+    - COD:0.6:&c게살
+    speed: 0.26
+  pirate_skeleton:
+    name: 해적 해골
+    color: '&e'
+    base: SKELETON
+    model: jobrpg:mob/pirate_skeleton
+    scale: 1.0
+    hp: 24
+    atk: 5
+    armor: 3
+    mr: 4
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.skeleton.ambient
+    abilities: []
+    drops:
+    - GOLD_NUGGET:0.5:&e해적의 금화
+    - ARROW:0.6:&7녹슨 화살
+  merfolk:
+    name: 심해 어인
+    color: '&3'
+    base: ZOMBIE
+    model: jobrpg:mob/merfolk
+    scale: 1.0
+    hp: 30
+    atk: 6
+    armor: 5
+    mr: 6
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.drowned.ambient
+    abilities:
+    - slow
+    drops:
+    - PRISMARINE_SHARD:0.6:&b어인의 비늘
+    speed: 0.25
+  kraken_spawn:
+    name: 심해의 크라켄
+    color: '&5'
+    base: HOGLIN
+    model: jobrpg:mob/kraken_spawn
+    scale: 2.3
+    hp: 55
+    atk: 8
+    armor: 10
+    mr: 10
+    xp: 16
+    boss: true
+    glow: false
+    sound: entity.elder_guardian.ambient
+    abilities:
+    - slow
+    drops:
+    - NAUTILUS_SHELL:1.0:&d크라켄의 심장
+    - EMERALD:1.0:&a가라앉은 보석
+    speed: 0.22
+    boss-skills:
+    - slam
+    - nova
+    - charge
+  sand_scorpion:
+    name: 모래 전갈
+    color: '&6'
+    base: HOGLIN
+    model: jobrpg:mob/sand_scorpion
+    scale: 0.9
+    hp: 34
+    atk: 6
+    armor: 10
+    mr: 4
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.spider.ambient
+    abilities:
+    - poison
+    drops:
+    - SPIDER_EYE:0.5:&6전갈 독주머니
+    speed: 0.3
+  mummy_warrior:
+    name: 미라 전사
+    color: '&e'
+    base: ZOMBIE
+    model: jobrpg:mob/mummy_warrior
+    scale: 1.0
+    hp: 36
+    atk: 6
+    armor: 6
+    mr: 4
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.husk.ambient
+    abilities:
+    - wither
+    drops:
+    - PAPER:0.6:&f낡은 붕대
+    speed: 0.22
+  sand_lizard:
+    name: 사막 도마뱀
+    color: '&6'
+    base: HOGLIN
+    model: jobrpg:mob/sand_lizard
+    scale: 0.85
+    hp: 28
+    atk: 5
+    armor: 6
+    mr: 4
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.frog.ambient
+    abilities: []
+    drops:
+    - RABBIT_HIDE:0.6:&6도마뱀 비늘
+    speed: 0.36
+  sand_pharaoh:
+    name: 사막의 파라오 세트
+    color: '&e'
+    base: ZOMBIE
+    model: jobrpg:mob/sand_pharaoh
+    scale: 2.0
+    hp: 50
+    atk: 8
+    armor: 9
+    mr: 14
+    xp: 16
+    boss: true
+    glow: false
+    sound: entity.husk.ambient
+    abilities:
+    - wither
+    drops:
+    - GOLD_BLOCK:1.0:&e파라오의 황금
+    - EMERALD:1.0:&a왕가의 보석
+    speed: 0.23
+    boss-skills:
+    - nova
+    - summon
+    - roar
+  bog_toad:
+    name: 늪 두꺼비
+    color: '&2'
+    base: SLIME
+    model: jobrpg:mob/bog_toad
+    scale: 1.0
+    hp: 34
+    atk: 6
+    armor: 5
+    mr: 5
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.frog.ambient
+    abilities:
+    - poison
+    drops:
+    - SLIME_BALL:0.6:&2두꺼비 점액
+  poison_leech:
+    name: 독 거머리
+    color: '&5'
+    base: HOGLIN
+    model: jobrpg:mob/poison_leech
+    scale: 0.75
+    hp: 26
+    atk: 5
+    armor: 4
+    mr: 4
+    xp: 11
+    boss: false
+    glow: false
+    sound: entity.silverfish.ambient
+    abilities:
+    - poison
+    - lifesteal
+    drops:
+    - FERMENTED_SPIDER_EYE:0.5:&5거머리 이빨
+    speed: 0.28
+  swamp_witch:
+    name: 늪 마녀
+    color: '&5'
+    base: SKELETON
+    model: jobrpg:mob/swamp_witch
+    scale: 1.0
+    hp: 26
+    atk: 6
+    armor: 3
+    mr: 10
+    xp: 13
+    boss: false
+    glow: false
+    sound: entity.witch.ambient
+    abilities:
+    - slow
+    - weakness
+    drops:
+    - GLASS_BOTTLE:0.6:&d마녀의 약병
+  swamp_hydra:
+    name: 늪의 히드라
+    color: '&2'
+    base: HOGLIN
+    model: jobrpg:mob/swamp_hydra
+    scale: 2.2
+    hp: 60
+    atk: 9
+    armor: 10
+    mr: 10
+    xp: 17
+    boss: true
+    glow: false
+    sound: entity.ravager.roar
+    abilities:
+    - poison
+    drops:
+    - DRAGON_BREATH:1.0:&2히드라의 독액
+    - EMERALD:1.0:&a늪의 보석
+    speed: 0.22
+    boss-skills:
+    - nova
+    - charge
+    - slam
+  frost_wolf:
+    name: 서리 늑대
+    color: '&b'
+    base: HOGLIN
+    model: jobrpg:mob/frost_wolf
+    scale: 0.85
+    hp: 32
+    atk: 6
+    armor: 5
+    mr: 6
+    xp: 12
+    boss: false
+    glow: false
+    sound: entity.wolf.growl
+    abilities:
+    - freeze
+    drops:
+    - WHITE_WOOL:0.6:&b서리 털
+    speed: 0.36
+  ice_wisp:
+    name: 얼음 정령
+    color: '&b'
+    base: BLAZE
+    model: jobrpg:mob/ice_wisp
+    scale: 0.8
+    hp: 22
+    atk: 6
+    armor: 2
+    mr: 14
+    xp: 13
+    boss: false
+    glow: true
+    sound: block.amethyst_block.chime
+    abilities:
+    - freeze
+    drops:
+    - PACKED_ICE:0.6:&b영원의 얼음
+  yeti:
+    name: 설인
+    color: '&f'
+    base: ZOMBIE
+    model: jobrpg:mob/yeti
+    scale: 1.0
+    hp: 55
+    atk: 8
+    armor: 9
+    mr: 5
+    xp: 15
+    boss: false
+    glow: false
+    sound: entity.polar_bear.warning
+    abilities:
+    - knockback
+    - slow
+    drops:
+    - SNOW_BLOCK:0.6:&f설인의 털뭉치
+    speed: 0.23
+  frost_giant:
+    name: 빙결 거인 요툰
+    color: '&b'
+    base: ZOMBIE
+    model: jobrpg:mob/frost_giant
+    scale: 2.4
+    hp: 65
+    atk: 9
+    armor: 12
+    mr: 12
+    xp: 18
+    boss: true
+    glow: true
+    sound: entity.iron_golem.hurt
+    abilities:
+    - freeze
+    drops:
+    - BLUE_ICE:1.0:&b거인의 심장얼음
+    - DIAMOND:0.6:&b서리 다이아
+    speed: 0.2
+    boss-skills:
+    - slam
+    - nova
+    - roar
+  magma_golem:
+    name: 용암 골렘
+    color: '&6'
+    base: ZOMBIE
+    model: jobrpg:mob/magma_golem
+    scale: 1.0
+    hp: 60
+    atk: 9
+    armor: 14
+    mr: 6
+    xp: 16
+    boss: false
+    glow: true
+    sound: entity.magma_cube.squish
+    abilities:
+    - burn
+    drops:
+    - MAGMA_CREAM:0.6:&6용암핵
+    speed: 0.2
+  fire_imp:
+    name: 화염 임프
+    color: '&c'
+    base: BLAZE
+    model: jobrpg:mob/fire_imp
+    scale: 0.75
+    hp: 24
+    atk: 7
+    armor: 3
+    mr: 12
+    xp: 14
+    boss: false
+    glow: true
+    sound: entity.blaze.ambient
+    abilities:
+    - burn
+    drops:
+    - BLAZE_POWDER:0.6:&c임프의 불씨
+  hellhound:
+    name: 지옥 사냥개
+    color: '&4'
+    base: HOGLIN
+    model: jobrpg:mob/hellhound
+    scale: 0.9
+    hp: 36
+    atk: 8
+    armor: 7
+    mr: 6
+    xp: 14
+    boss: false
+    glow: true
+    sound: entity.wolf.growl
+    abilities:
+    - burn
+    - bleed
+    drops:
+    - BONE:0.6:&4그을린 뼈
+    speed: 0.38
+  flame_lord:
+    name: 화염 군주 이프리트
+    color: '&4'
+    base: ZOMBIE
+    model: jobrpg:mob/flame_lord
+    scale: 2.3
+    hp: 60
+    atk: 10
+    armor: 12
+    mr: 12
+    xp: 20
+    boss: true
+    glow: true
+    sound: entity.blaze.shoot
+    abilities:
+    - burn
+    drops:
+    - NETHERITE_SCRAP:0.6:&c군주의 잔불
+    - EMERALD:1.0:&a불꽃 보석
+    speed: 0.24
+    boss-skills:
+    - nova
+    - charge
+    - slam
+    - summon
+  abyss_eye:
+    name: 심연의 눈
+    color: '&5'
+    base: VEX
+    model: jobrpg:mob/abyss_eye
+    scale: 0.9
+    hp: 30
+    atk: 8
+    armor: 4
+    mr: 14
+    xp: 15
+    boss: false
+    glow: true
+    sound: entity.enderman.stare
+    abilities:
+    - blind
+    drops:
+    - ENDER_EYE:0.4:&5심연의 수정체
+  shadow_knight:
+    name: 그림자 기사
+    color: '&8'
+    base: ZOMBIE
+    model: jobrpg:mob/shadow_knight
+    scale: 1.05
+    hp: 45
+    atk: 9
+    armor: 14
+    mr: 10
+    xp: 16
+    boss: false
+    glow: false
+    sound: entity.wither_skeleton.ambient
+    abilities:
+    - weakness
+    drops:
+    - OBSIDIAN:0.5:&8그림자 조각
+    speed: 0.25
+  cave_crawler:
+    name: 동굴 포식자
+    color: '&3'
+    base: HOGLIN
+    model: jobrpg:mob/cave_crawler
+    scale: 1.0
+    hp: 36
+    atk: 8
+    armor: 8
+    mr: 6
+    xp: 15
+    boss: false
+    glow: true
+    sound: entity.spider.ambient
+    abilities:
+    - poison
+    - bleed
+    drops:
+    - SCULK:0.5:&3포식자의 갑각
+    speed: 0.34
+  abyss_watcher:
+    name: 심연의 감시자
+    color: '&5'
+    base: VEX
+    model: jobrpg:mob/abyss_watcher
+    scale: 2.2
+    hp: 65
+    atk: 10
+    armor: 10
+    mr: 16
+    xp: 22
+    boss: true
+    glow: true
+    sound: entity.warden.roar
+    abilities:
+    - blind
+    - wither
+    drops:
+    - ECHO_SHARD:1.0:&5감시자의 메아리
+    - NETHER_STAR:0.3:&d심연의 별
+    boss-skills:
+    - nova
+    - roar
+    - summon
+    - charge

@@ -1,0 +1,48 @@
+package kr.jobrpg;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** 플레이어 한 명의 RPG 정보 */
+public class PlayerData {
+    public final UUID uuid;
+    /** 현재 직업 노드 id (1차/2차/3차 중 가장 최근). 없으면 null */
+    public String job;
+    public int level = 1;
+    public double xp = 0;
+    public int points = 0;
+    /** 투자한 스탯 포인트. Stat.ordinal() 순서 */
+    public final int[] alloc = new int[Stat.values().length];
+    public double faith = 0;
+    public boolean showHud = true, showDamage = true;
+    /** 배운 스킬 id */
+    public final java.util.Set<String> skills = new java.util.LinkedHashSet<>();
+    /** 스킬 키 4칸: 0=Q, 1=F, 2=웅크리기+Q, 3=웅크리기+F */
+    public final String[] slots = new String[4];
+    /** 진행 중인 퀘스트 id → 진행도 */
+    public final Map<String, Integer> quests = new java.util.LinkedHashMap<>();
+    /** 끝낸 퀘스트 id → 끝낸 횟수 */
+    public final Map<String, Integer> questsDone = new HashMap<>();
+
+    // ---- 저장하지 않는 전투 상태
+    public final Map<String, Long> cooldowns = new HashMap<>();
+    public long noFallUntil, ironWillUntil, berserkUntil, monkUntil, thirstUntil, powerUntil, undyingUntil, moonUntil;
+    public boolean channeling;
+    public long lastMeleeTick;
+    public long invDropTick = -1;
+    public long hudMuteUntil, homeCooldown;
+    public boolean homing;
+    public double lastX, lastZ;
+    public double[] equip;
+    public long equipTick;
+    public int equipSig;
+
+    public PlayerData(UUID uuid) {
+        this.uuid = uuid;
+    }
+
+    public static double xpNeed(int level) {
+        return Math.round(30 + 12 * level + 0.9 * level * level);
+    }
+}

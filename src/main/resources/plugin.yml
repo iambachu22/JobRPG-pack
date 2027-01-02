@@ -1,0 +1,29 @@
+name: JobRPG
+version: 2.0.0
+main: kr.jobrpg.JobRPG
+api-version: '26.3'
+description: 오픈월드 직업 RPG (직업 6종 · 3차 전직 · 지역별 커스텀 몹)
+commands:
+  메뉴:
+    description: RPG 메뉴 열기
+    aliases: [menu, m]
+  직업:
+    description: 직업 선택 / 내 정보 (/직업 무기 = 직업 무기 다시 받기)
+    aliases: [job]
+  전직:
+    description: 전직 창 열기 (Lv.30 2차, Lv.60 3차)
+    aliases: [advance]
+  스탯:
+    description: 스탯 포인트 분배
+    aliases: [stat, stats]
+  스킬:
+    description: 내 스킬 목록
+    aliases: [skill, skills]
+  rpg:
+    description: JobRPG 관리자 명령
+    aliases: [jobrpg]
+    permission: jobrpg.admin
+permissions:
+  jobrpg.admin:
+    description: JobRPG 관리자
+    default: op

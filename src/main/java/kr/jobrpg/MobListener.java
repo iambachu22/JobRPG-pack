@@ -1,0 +1,123 @@
+package kr.jobrpg;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Particle;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.entity.SlimeSplitEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+public class MobListener implements Listener {
+    private final JobRPG pl;
+
+    public MobListener(JobRPG pl) { this.pl = pl; }
+
+    /** 바닐라 몬스터 자연 스폰 막기 (지역 몹이 대신 나옴) */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpawn(CreatureSpawnEvent e) {
+        MobManager mm = pl.mobs();
+        if (!mm.replaceVanilla() || !mm.worldEnabled(e.getLocation().getWorld())) return;
+        CreatureSpawnEvent.SpawnReason r = e.getSpawnReason();
+        if (!(e.getEntity() instanceof Enemy)) return;
+        if (r == CreatureSpawnEvent.SpawnReason.NATURAL || r == CreatureSpawnEvent.SpawnReason.REINFORCEMENTS
+                || r == CreatureSpawnEvent.SpawnReason.PATROL || r == CreatureSpawnEvent.SpawnReason.JOCKEY
+                || r == CreatureSpawnEvent.SpawnReason.MOUNT || r == CreatureSpawnEvent.SpawnReason.SLIME_SPLIT) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onCombust(EntityCombustEvent e) {
+        if (pl.mobs().isCustom(e.getEntity())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTransform(EntityTransformEvent e) {
+        if (pl.mobs().isCustom(e.getEntity())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSplit(SlimeSplitEvent e) {
+        if (pl.mobs().isCustom(e.getEntity())) e.setCancelled(true);
+    }
+
+    /** 커스텀 몹은 플레이어만 노림 */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent e) {
+        if (pl.mobs().isCustom(e.getEntity()) && e.getTarget() != null && !(e.getTarget() instanceof Player)) e.setCancelled(true);
+    }
+
+    /** 모델이 몹에서 떨어지지 않게 */
+    @EventHandler(ignoreCancelled = true)
+    public void onDismount(EntityDismountEvent e) {
+        if (pl.mobs().isModel(e.getEntity()) && e.getDismounted().isValid() && !e.getDismounted().isDead()) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHurt(EntityDamageEvent e) {
+        ActiveMob am = pl.mobs().get(e.getEntity());
+        if (am == null) return;
+        am.hurt = 2;
+        Fx.later(1, () -> { if (am.entity.isValid()) pl.mobs().updateName(am); });
+        if (ThreadLocalRandom.current().nextInt(3) == 0) pl.mobs().playSound(am);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDeath(EntityDeathEvent e) {
+        LivingEntity ent = e.getEntity();
+        ActiveMob am = pl.mobs().get(ent);
+        if (am == null) {
+            if (pl.mobs().isCustom(ent)) e.getDrops().clear();
+            return;
+        }
+        e.getDrops().clear();
+        e.setDroppedExp(Math.min(50, 1 + am.level / 3));
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        for (MobManager.Drop d : am.def.drops()) {
+            double chance = d.chance() * (am.def.boss() ? 1.0 : 1.0);
+            if (r.nextDouble() >= chance) continue;
+            ItemStack it = new ItemStack(d.mat(), am.def.boss() ? 1 + r.nextInt(3) : 1);
+            if (d.name() != null) {
+                ItemMeta m = it.getItemMeta();
+                m.displayName(C.t(d.name()));
+                it.setItemMeta(m);
+            }
+            e.getDrops().add(it);
+        }
+        e.getDrops().addAll(Items.rollDrops(am.level, am.def.boss()));
+        Fx.particle(ent.getLocation().add(0, ent.getHeight() / 2, 0), Particle.POOF, 20, 0.4, 0.05);
+        Player killer = ent.getKiller();
+        if (killer != null) {
+            pl.giveXp(killer, am.xp);
+            Quests.onKill(killer, am);
+            if (am.def.boss()) Bukkit.broadcast(C.t("&6&l[보스 처치] &f" + killer.getName() + " &7님이 " + am.def.display() + " &7을(를) 쓰러뜨렸습니다!"));
+        }
+        pl.mobs().remove(am, false);
+    }
+
+    /** 서버 재시작 등으로 남은 모델/몹 정리 */
+    @EventHandler
+    public void onLoad(EntitiesLoadEvent e) {
+        for (Entity en : e.getEntities()) {
+            if (en instanceof Item) continue;
+            if (pl.mobs().isModel(en) || (pl.mobs().isCustom(en) && pl.mobs().get(en) == null)) en.remove();
+        }
+    }
+}

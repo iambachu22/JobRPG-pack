@@ -1,0 +1,163 @@
+# JobRPG 지역 설정
+# 바이옴으로 지역이 자동으로 정해짐. areas 에 사각형 구역을 넣으면 바이옴보다 먼저 적용됨
+# 예) areas:
+#   - {region: abyss, world: world, x1: 1000, z1: 1000, x2: 1400, z2: 1400}
+# worlds 가 비어 있으면 모든 월드에 적용. model-yaw-offset: 몹이 뒤로 걷는 것처럼 보이면 180 으로
+settings:
+  worlds: []
+  replace-vanilla-monsters: true
+  spawn-interval-seconds: 8
+  mobs-per-player: 7
+  spawn-min-distance: 18
+  spawn-max-distance: 38
+  safe-zone-radius: 48
+  boss-chance: 0.015
+  default-region: plains
+  model-yaw-offset: 0.0
+regions:
+  plains:
+    name: '&a초록 평원'
+    min-level: 1
+    max-level: 10
+    mobs:
+    - grass_slime
+    - wild_boar
+    - goblin_scout
+    boss: goblin_chief
+    biomes:
+    - plains
+    - sunflower_plains
+    - meadow
+    - flower_forest
+    - forest
+    - birch_forest
+    - old_growth_birch_forest
+    - cherry_grove
+    - river
+  coast:
+    name: '&3파도 해안'
+    min-level: 8
+    max-level: 20
+    mobs:
+    - crab_warrior
+    - pirate_skeleton
+    - merfolk
+    boss: kraken_spawn
+    biomes:
+    - beach
+    - stony_shore
+    - mushroom_fields
+    - ocean
+    - deep_ocean
+    - lukewarm_ocean
+    - deep_lukewarm_ocean
+    - warm_ocean
+    - cold_ocean
+    - deep_cold_ocean
+  darkwood:
+    name: '&2어둠의 숲'
+    min-level: 10
+    max-level: 22
+    mobs:
+    - moss_wolf
+    - forest_troll
+    - spore_shroom
+    boss: ancient_treant
+    biomes:
+    - dark_forest
+    - pale_garden
+    - dappled_forest
+    - taiga
+    - old_growth_pine_taiga
+    - old_growth_spruce_taiga
+    - jungle
+    - sparse_jungle
+    - bamboo_jungle
+  desert:
+    name: '&6타는 사막'
+    min-level: 20
+    max-level: 35
+    mobs:
+    - sand_scorpion
+    - mummy_warrior
+    - sand_lizard
+    boss: sand_pharaoh
+    biomes:
+    - desert
+    - badlands
+    - eroded_badlands
+    - wooded_badlands
+    - savanna
+    - savanna_plateau
+    - windswept_savanna
+  swamp:
+    name: '&5독안개 늪'
+    min-level: 30
+    max-level: 45
+    mobs:
+    - bog_toad
+    - poison_leech
+    - swamp_witch
+    boss: swamp_hydra
+    biomes:
+    - swamp
+    - mangrove_swamp
+  frost:
+    name: '&b서리 고원'
+    min-level: 40
+    max-level: 55
+    mobs:
+    - frost_wolf
+    - ice_wisp
+    - yeti
+    boss: frost_giant
+    biomes:
+    - snowy_plains
+    - ice_spikes
+    - snowy_taiga
+    - snowy_beach
+    - grove
+    - snowy_slopes
+    - frozen_peaks
+    - jagged_peaks
+    - stony_peaks
+    - frozen_river
+    - frozen_ocean
+    - deep_frozen_ocean
+    - windswept_hills
+    - windswept_forest
+    - windswept_gravelly_hills
+  inferno:
+    name: '&c화염 지옥'
+    min-level: 60
+    max-level: 80
+    mobs:
+    - magma_golem
+    - fire_imp
+    - hellhound
+    boss: flame_lord
+    biomes:
+    - nether_wastes
+    - crimson_forest
+    - warped_forest
+    - soul_sand_valley
+    - basalt_deltas
+  abyss:
+    name: '&5심연'
+    min-level: 75
+    max-level: 95
+    mobs:
+    - abyss_eye
+    - shadow_knight
+    - cave_crawler
+    boss: abyss_watcher
+    biomes:
+    - deep_dark
+    - dripstone_caves
+    - lush_caves
+    - the_end
+    - end_highlands
+    - end_midlands
+    - small_end_islands
+    - end_barrens
+areas: []

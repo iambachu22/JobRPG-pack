@@ -1,0 +1,291 @@
+package kr.jobrpg;
+
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class JobRPG extends JavaPlugin {
+    private static JobRPG inst;
+    private final Map<UUID, PlayerData> data = new HashMap<>();
+    private MobManager mobs;
+    public NamespacedKey WEAPON_KEY, MENU_KEY;
+    private boolean pvp;
+
+    public static JobRPG get() { return inst; }
+    public MobManager mobs() { return mobs; }
+    public boolean pvp() { return pvp; }
+
+    @Override
+    public void onEnable() {
+        inst = this;
+        saveDefaultConfig();
+        pvp = getConfig().getBoolean("pvp", false);
+        WEAPON_KEY = new NamespacedKey(this, "weapon");
+        MENU_KEY = new NamespacedKey(this, "menu");
+        new File(getDataFolder(), "players").mkdirs();
+        mobs = new MobManager(this);
+        mobs.load();
+        mobs.start();
+        Quests.load(mobs);
+
+        getServer().getPluginManager().registerEvents(new Quests.Listen(), this);
+        getServer().getPluginManager().registerEvents(new CombatListener(this), this);
+        getServer().getPluginManager().registerEvents(new InputListener(this), this);
+        getServer().getPluginManager().registerEvents(new MobListener(this), this);
+        getServer().getPluginManager().registerEvents(new Gui.Listen(this), this);
+
+        Commands cmd = new Commands(this);
+        for (String c : new String[]{"메뉴", "직업", "전직", "스탯", "스킬", "rpg"}) {
+            PluginCommand pc = getCommand(c);
+            if (pc != null) { pc.setExecutor(cmd); pc.setTabCompleter(cmd); }
+        }
+
+        for (Player p : Bukkit.getOnlinePlayers()) { load(p); apply(p); Gui.giveMenuItem(p); }
+        // HUD·재생·신앙심 (0.5초마다)
+        getServer().getScheduler().runTaskTimer(this, this::hudTick, 20, 10);
+        getServer().getScheduler().runTaskTimer(this, () -> { for (Player p : Bukkit.getOnlinePlayers()) save(p); }, 6000, 6000);
+        getLogger().info("JobRPG 오픈월드 켜짐");
+    }
+
+    @Override
+    public void onDisable() {
+        for (Player p : Bukkit.getOnlinePlayers()) save(p);
+        if (mobs != null) { mobs.stop(); mobs.removeAll(); }
+    }
+
+    public void reload() {
+        reloadConfig();
+        pvp = getConfig().getBoolean("pvp", false);
+        mobs.stop();
+        mobs.removeAll();
+        mobs.load();
+        mobs.start();
+        Quests.load(mobs);
+    }
+
+    // ============================================================ 데이터
+    public PlayerData data(Player p) { return data.computeIfAbsent(p.getUniqueId(), PlayerData::new); }
+
+    private File file(UUID u) { return new File(getDataFolder(), "players/" + u + ".yml"); }
+
+    public void load(Player p) {
+        PlayerData d = new PlayerData(p.getUniqueId());
+        File f = file(p.getUniqueId());
+        if (f.exists()) {
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+            d.job = y.getString("job");
+            if (Jobs.get(d.job) == null) d.job = null;
+            d.level = Math.max(1, y.getInt("level", 1));
+            d.xp = y.getDouble("xp");
+            d.points = y.getInt("points");
+            for (Stat s : Stat.values()) d.alloc[s.ordinal()] = y.getInt("stats." + s.name());
+            d.faith = y.getDouble("faith");
+            d.showHud = y.getBoolean("settings.hud", true);
+            d.showDamage = y.getBoolean("settings.damage", true);
+            d.skills.addAll(y.getStringList("skills"));
+            List<String> sl = y.getStringList("slots");
+            for (int i = 0; i < 4 && i < sl.size(); i++) d.slots[i] = sl.get(i).isEmpty() ? null : sl.get(i);
+            org.bukkit.configuration.ConfigurationSection qs = y.getConfigurationSection("quests");
+            if (qs != null) for (String k : qs.getKeys(false)) d.quests.put(k, qs.getInt(k));
+            org.bukkit.configuration.ConfigurationSection qd = y.getConfigurationSection("quests-done");
+            if (qd != null) for (String k : qd.getKeys(false)) d.questsDone.put(k, qd.getInt(k));
+        }
+        data.put(p.getUniqueId(), d);
+    }
+
+    public void save(Player p) {
+        PlayerData d = data.get(p.getUniqueId());
+        if (d == null) return;
+        YamlConfiguration y = new YamlConfiguration();
+        y.set("name", p.getName());
+        y.set("job", d.job);
+        y.set("level", d.level);
+        y.set("xp", d.xp);
+        y.set("points", d.points);
+        for (Stat s : Stat.values()) y.set("stats." + s.name(), d.alloc[s.ordinal()]);
+        y.set("faith", d.faith);
+        y.set("settings.hud", d.showHud);
+        y.set("settings.damage", d.showDamage);
+        y.set("skills", new ArrayList<>(d.skills));
+        List<String> sl = new ArrayList<>();
+        for (String s : d.slots) sl.add(s == null ? "" : s);
+        y.set("slots", sl);
+        for (Map.Entry<String, Integer> en : d.quests.entrySet()) y.set("quests." + en.getKey(), en.getValue());
+        for (Map.Entry<String, Integer> en : d.questsDone.entrySet()) y.set("quests-done." + en.getKey(), en.getValue());
+        try { y.save(file(p.getUniqueId())); } catch (IOException e) { getLogger().warning("저장 실패: " + p.getName()); }
+    }
+
+    public void unload(Player p) { save(p); data.remove(p.getUniqueId()); }
+
+    // ============================================================ 스탯
+    public static double baseStat(Stat s) {
+        return switch (s) {
+            case HP -> 20;
+            case REGEN -> 0.3;
+            default -> 0;
+        };
+    }
+
+    public double stat(PlayerData d, Stat s) {
+        double v = baseStat(s) + d.alloc[s.ordinal()] * s.perPoint;
+        for (Jobs.JobDef j : Jobs.chain(d.job)) v += j.bonus(s);
+        if (s == Stat.SPEED) v = Math.min(80, v);
+        return v;
+    }
+
+    /** 장비 포함 최종 스탯 */
+    public double stat(Player p, Stat s) {
+        PlayerData d = data(p);
+        long tick = p.getWorld().getFullTime();
+        if (d.equip == null || d.equipTick != tick) { d.equip = Items.equipBonus(p); d.equipTick = tick; }
+        double v = stat(d, s) + d.equip[s.ordinal()];
+        return s == Stat.SPEED ? Math.min(80, v) : v;
+    }
+
+    /** 스탯을 실제 능력치(최대체력·이동속도·사거리)에 반영 */
+    public void apply(Player p) {
+        PlayerData d = data(p);
+        setBase(p, Attribute.MAX_HEALTH, stat(p, Stat.HP));
+        setBase(p, Attribute.MOVEMENT_SPEED, 0.1 * (1 + stat(p, Stat.SPEED) / 100.0));
+        setBase(p, Attribute.ENTITY_INTERACTION_RANGE, "lancer".equals(Jobs.line(d)) ? 4.0 : 3.0);
+        p.setHealthScaled(true);
+        p.setHealthScale(20);
+        AttributeInstance mh = p.getAttribute(Attribute.MAX_HEALTH);
+        if (mh != null && p.getHealth() > mh.getValue()) p.setHealth(mh.getValue());
+    }
+
+    private static void setBase(Player p, Attribute a, double v) {
+        AttributeInstance i = p.getAttribute(a);
+        if (i != null) i.setBaseValue(v);
+    }
+
+    // ============================================================ 경험치
+    public void giveXp(Player p, double amount) {
+        PlayerData d = data(p);
+        if (d.level >= Jobs.MAX_LEVEL) return;
+        d.xp += amount;
+        Fx.bar(p, "&b+" + C.num(amount) + " EXP");
+        boolean up = false;
+        while (d.level < Jobs.MAX_LEVEL && d.xp >= PlayerData.xpNeed(d.level)) {
+            d.xp -= PlayerData.xpNeed(d.level);
+            d.level++;
+            d.points += 3;
+            up = true;
+        }
+        if (d.level >= Jobs.MAX_LEVEL) d.xp = 0;
+        if (up) {
+            apply(p);
+            SkillBook.checkAuto(p);
+            p.setHealth(Fx.maxHp(p));
+            p.showTitle(Title.title(C.t("&6&lLEVEL UP!"), C.t("&eLv." + d.level + " &7· 스탯 포인트 +3 (/스탯)"),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(500))));
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+            Fx.particle(p.getLocation().add(0, 1, 0), Particle.TOTEM_OF_UNDYING, 30, 0.5, 0.2);
+            int t = Jobs.tier(d);
+            if ((t == 1 && d.level >= Jobs.TIER2_LEVEL) || (t == 2 && d.level >= Jobs.TIER3_LEVEL))
+                p.sendMessage(C.t("&6[전직] &e" + Jobs.tierName(t + 1) + " 전직이 가능합니다! &f/전직"));
+            if (t == 0) p.sendMessage(C.t("&6[직업] &e아직 직업이 없습니다. &f/직업 &e으로 선택하세요"));
+        }
+    }
+
+    // ============================================================ 직업 무기
+    public boolean isJobWeapon(Player p, ItemStack it) { return Items.canUse(p, it); }
+
+    /** 처음 직업을 고르면 주는 기본 무기 (일반 등급) */
+    public void giveWeapon(Player p) {
+        PlayerData d = data(p);
+        Items.WType t = Items.WType.ofLine(Jobs.line(d));
+        if (t == null) return;
+        p.getInventory().addItem(Items.weapon(t, 0, Math.max(1, d.level))).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
+        if (t == Items.WType.BOW) p.getInventory().addItem(new ItemStack(Material.ARROW));
+        if (t == Items.WType.AXE && p.getInventory().getItemInOffHand().getType() == Material.AIR)
+            p.getInventory().setItemInOffHand(new ItemStack(Material.SHIELD));
+    }
+
+    public void setJob(Player p, String jobId) {
+        PlayerData d = data(p);
+        boolean first = d.job == null;
+        d.job = jobId;
+        d.cooldowns.clear();
+        apply(p);
+        p.setHealth(Fx.maxHp(p));
+        Jobs.JobDef j = Jobs.get(jobId);
+        if (first) giveWeapon(p);
+        p.showTitle(Title.title(C.t("&6&l" + j.name()), C.t("&e" + Jobs.tierName(j.tier()) + (first ? " 직업 선택" : " 전직 완료")),
+                Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(600))));
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        Fx.particle(p.getLocation().add(0, 1, 0), Particle.END_ROD, 60, 0.8, 0.1);
+        SkillBook.cleanup(d);
+        SkillBook.checkAuto(p);
+        int nextLv = j.tier() == 2 ? 40 : j.tier() == 3 ? 70 : 0;
+        Skills.Skill s = Skills.get(jobId);
+        if (s != null && nextLv > 0 && !d.skills.contains(jobId))
+            p.sendMessage(C.t("&7" + j.name() + " 스킬 &f" + s.name() + " &7은(는) Lv." + nextLv + "에 배웁니다"));
+        if (!first) Bukkit.broadcast(C.t("&6[전직] &f" + p.getName() + " &7님이 &e" + j.name() + " &7(으)로 전직했습니다!"));
+    }
+
+    // ============================================================ HUD
+    private void hudTick() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            PlayerData d = data(p);
+            if (p.isDead()) continue;
+            // 체력재생 (0.5초마다 절반)
+            // 장비가 바뀌면 최대체력·이동속도 다시 반영
+            double[] eq = Items.equipBonus(p);
+            int sig = java.util.Arrays.hashCode(eq);
+            if (sig != d.equipSig) { d.equipSig = sig; d.equip = eq; d.equipTick = p.getWorld().getFullTime(); apply(p); }
+            double regen = stat(p, Stat.REGEN) * 0.5;
+            if (p.getHealth() < Fx.maxHp(p)) p.setHealth(Math.min(Fx.maxHp(p), p.getHealth() + regen));
+            // 기도술사 신앙심
+            if ("prayer".equals(Jobs.line(d))) {
+                double gain = 0.5;
+                double dx = p.getLocation().getX() - d.lastX, dz = p.getLocation().getZ() - d.lastZ;
+                boolean still = dx * dx + dz * dz < 0.01;
+                if (p.isSneaking() && still && !d.channeling) {
+                    gain = 6;
+                    Fx.dust(p.getLocation().add(0, 2.2, 0), Color.fromRGB(255, 240, 180), 1f, 3, 0.25);
+                }
+                d.faith = Math.min(100, d.faith + gain);
+            }
+            d.lastX = p.getLocation().getX();
+            d.lastZ = p.getLocation().getZ();
+            if (!d.showHud || d.channeling || d.homing || d.hudMuteUntil > Fx.now()) continue;
+            StringBuilder sb = new StringBuilder();
+            sb.append("&c❤ ").append(C.num(p.getHealth())).append("/").append(C.num(Fx.maxHp(p)));
+            sb.append("  &7Lv.").append(d.level);
+            Jobs.JobDef j = Jobs.get(d.job);
+            if (j != null) {
+                sb.append(" &f").append(j.name());
+                if ("prayer".equals(j.line())) sb.append("  &e✟ ").append((int) d.faith);
+                String[] keys = {"Q", "F", "⇧Q", "⇧F"};
+                for (int i = 0; i < 4; i++) {
+                    if (d.slots[i] == null) continue;
+                    long left = d.cooldowns.getOrDefault(d.slots[i], 0L) - Fx.now();
+                    sb.append("  &8[").append(keys[i]).append("] ").append(left > 0 ? "&c" + (left / 1000 + 1) + "s" : "&a✔");
+                }
+            } else sb.append(" &8(무직 · /직업)");
+            if (d.points > 0) sb.append("  &6★").append(d.points);
+            p.sendActionBar(C.t(sb.toString()));
+        }
+    }
+}
