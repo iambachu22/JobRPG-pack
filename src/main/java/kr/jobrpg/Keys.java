@@ -118,7 +118,7 @@ public class Keys implements InventoryHolder {
             if (e.getHand() != EquipmentSlot.HAND) return;
             Player p = e.getPlayer();
             PlayerData d = pl.data(p);
-            if (Gui.isMenuItem(e.getItem())) return;
+            if (kr.jobrpg.Gui.isMenuItem(e.getItem())) return;
             boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
             if (!right) return;
             d.rightTick = p.getWorld().getFullTime();
