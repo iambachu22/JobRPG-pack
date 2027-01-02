@@ -34,6 +34,7 @@ public class PlayerData {
     public long hudMuteUntil, homeCooldown;
     public boolean homing;
     public double lastX, lastZ;
+    public String lastRegion;
     public double[] equip;
     public long equipTick;
     public int equipSig;

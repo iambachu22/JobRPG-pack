@@ -39,6 +39,7 @@ public final class JobRPG extends JavaPlugin {
     public void onEnable() {
         inst = this;
         saveDefaultConfig();
+        worldMap();
         pvp = getConfig().getBoolean("pvp", false);
         WEAPON_KEY = new NamespacedKey(this, "weapon");
         MENU_KEY = new NamespacedKey(this, "menu");
@@ -65,13 +66,50 @@ public final class JobRPG extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, this::hudTick, 20, 10);
         getServer().getScheduler().runTaskTimer(this, () -> { for (Player p : Bukkit.getOnlinePlayers()) save(p); }, 6000, 6000);
         // 처음 켤 때 스폰(시작 마을)에 NPC 2명 자동 배치
-        getServer().getScheduler().runTaskLater(this, this::autoPlaceNpcs, 40);
+        getServer().getScheduler().runTaskLater(this, this::setupWorld, 40);
         getLogger().info("JobRPG 오픈월드 켜짐");
     }
 
-    private void autoPlaceNpcs() {
-        if (getConfig().getBoolean("npc-auto-placed", false) || Bukkit.getWorlds().isEmpty()) return;
+    // ============================================================ 오픈월드 지도
+    private WorldMap worldMap;
+
+    public WorldMap worldMap() {
+        if (worldMap == null) {
+            try (java.io.InputStream in = getResource("worldmap.png")) {
+                worldMap = new WorldMap(in);
+            } catch (Exception e) {
+                getLogger().severe("worldmap.png 를 읽지 못했습니다: " + e);
+            }
+        }
+        return worldMap;
+    }
+
+    /** bukkit.yml 의 worlds.world.biome-provider: JobRPG 로 지도 월드를 만듦 */
+    @Override
+    public org.bukkit.generator.BiomeProvider getDefaultBiomeProvider(String worldName, String id) {
+        return worldMap();
+    }
+
+    /** 새 월드를 처음 열 때 한 번: 시작 마을을 (0,0)에, 월드 경계, NPC 2명 */
+    private void setupWorld() {
+        if (Bukkit.getWorlds().isEmpty()) return;
         org.bukkit.World w = Bukkit.getWorlds().get(0);
+        NamespacedKey key = new NamespacedKey(this, "setup");
+        if (w.getPersistentDataContainer().has(key, org.bukkit.persistence.PersistentDataType.BYTE)) return;
+        boolean mapWorld = w.getBiomeProvider() instanceof WorldMap;
+        if (mapWorld) {
+            w.getChunkAt(0, 0).load();
+            w.setSpawnLocation(0, w.getHighestBlockYAt(0, 0) + 1, 0);
+            w.getWorldBorder().setCenter(0, 0);
+            w.getWorldBorder().setSize(WorldMap.HALF * 2);
+            for (org.bukkit.World o : Bukkit.getWorlds()) if (o.getEnvironment() == org.bukkit.World.Environment.NETHER) {
+                o.getWorldBorder().setCenter(0, 0);
+                o.getWorldBorder().setSize(WorldMap.HALF * 2 / 8.0);
+            }
+            getLogger().info("오픈월드 지도 월드 준비 완료: 시작 마을 (0,0), 월드 크기 " + (WorldMap.HALF * 2) + "칸");
+        } else {
+            getLogger().warning("지도 월드가 아닙니다. bukkit.yml 에 biome-provider: JobRPG 를 넣고 world 폴더를 지운 뒤 다시 켜면 지도대로 만들어집니다.");
+        }
         org.bukkit.Location s = w.getSpawnLocation();
         String[][] list = {{"master", "3"}, {"board", "-3"}};
         for (String[] e : list) {
@@ -81,9 +119,8 @@ public final class JobRPG extends JavaPlugin {
             l.setYaw(180);
             Quests.spawnNpc(l, e[0]);
         }
-        getConfig().set("npc-auto-placed", true);
-        saveConfig();
-        getLogger().info("시작 마을에 직업 스승·의뢰인 NPC를 세웠습니다 (스폰 근처)");
+        w.getPersistentDataContainer().set(key, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        getLogger().info("시작 마을에 직업 스승·의뢰인 NPC를 세웠습니다");
     }
 
     @Override
@@ -285,6 +322,17 @@ public final class JobRPG extends JavaPlugin {
                     Fx.dust(p.getLocation().add(0, 2.2, 0), Color.fromRGB(255, 240, 180), 1f, 3, 0.25);
                 }
                 d.faith = Math.min(100, d.faith + gain);
+            }
+            // 지역이 바뀌면 알림
+            MobManager.RegionDef reg = mobs.regionAt(p.getLocation());
+            boolean safe = p.getWorld().getEnvironment() == org.bukkit.World.Environment.NORMAL
+                    && p.getLocation().distanceSquared(p.getWorld().getSpawnLocation()) < 48 * 48;
+            String regKey = safe ? "village" : reg == null ? "" : reg.id();
+            if (!regKey.equals(d.lastRegion)) {
+                if (d.lastRegion != null) p.showTitle(Title.title(C.t(""),
+                        C.t(safe ? "&e시작 마을 &7(안전지대)" : reg == null ? "" : reg.name() + " &7Lv." + reg.min() + "~" + reg.max()),
+                        Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(400))));
+                d.lastRegion = regKey;
             }
             d.lastX = p.getLocation().getX();
             d.lastZ = p.getLocation().getZ();

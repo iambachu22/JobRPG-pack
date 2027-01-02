@@ -2,6 +2,7 @@ name: JobRPG
 version: 2.0.0
 main: kr.jobrpg.JobRPG
 api-version: '26.3'
+load: STARTUP
 description: 오픈월드 직업 RPG (직업 6종 · 3차 전직 · 지역별 커스텀 몹)
 commands:
   메뉴:
