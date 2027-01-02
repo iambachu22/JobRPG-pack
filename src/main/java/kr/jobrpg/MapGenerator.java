@@ -2,6 +2,7 @@ package kr.jobrpg;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Biome;
 import org.bukkit.World;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
@@ -62,8 +63,8 @@ public class MapGenerator extends ChunkGenerator {
         if (frost > 0) h += frost * 40 * Math.pow(1 - Math.abs(ridge.noise(x, z, 0.5, 0.5, true)), 3);
         // 시작 마을은 평평하게
         double d = Math.sqrt((double) x * x + (double) z * z);
-        if (d < 60) {
-            double t = d < 36 ? 0 : (d - 36) / 24.0;
+        if (d < 85) {
+            double t = d < 52 ? 0 : (d - 52) / 33.0;
             h = VILLAGE_Y * (1 - t) + h * t;
         }
         return (int) Math.round(h);
@@ -95,14 +96,45 @@ public class MapGenerator extends ChunkGenerator {
                     for (int y = h + 1; y <= SEA; y++) data.setBlock(lx, y, lz, Material.WATER);
                 }
                 default -> {
+                    surface(info, random, data, lx, lz, x, z, h, from);
                     for (int y = h + 1; y <= SEA; y++) data.setBlock(lx, y, lz, Material.WATER);
                 }
             }
         }
     }
 
+    /** 바이옴에 맞는 지표 (잔디·모래·눈 등). 마인크래프트 기본 지표 단계 대신 직접 깖 */
+    private void surface(WorldInfo info, Random rnd, ChunkData data, int lx, int lz, int x, int z, int h, int from) {
+        Biome b = map.getBiome(info, x, Math.max(h, 0), z);
+        boolean under = h < SEA;
+        Material top, mid, low = null;
+        int depth = 3;
+        if (b == Biome.DESERT) { top = Material.SAND; mid = Material.SAND; low = Material.SANDSTONE; depth = 4; }
+        else if (b == Biome.BEACH) { top = Material.SAND; mid = Material.SAND; low = Material.SANDSTONE; }
+        else if (b == Biome.WARM_OCEAN) { top = Material.SAND; mid = Material.SAND; low = Material.SANDSTONE; }
+        else if (b == Biome.STONY_SHORE) { top = rnd.nextInt(3) == 0 ? Material.GRAVEL : Material.STONE; mid = Material.STONE; }
+        else if (b == Biome.MUSHROOM_FIELDS) { top = Material.MYCELIUM; mid = Material.DIRT; }
+        else if (b == Biome.BADLANDS) {
+            top = Material.RED_SAND; mid = Material.ORANGE_TERRACOTTA; depth = 6;
+            Material[] band = {Material.TERRACOTTA, Material.ORANGE_TERRACOTTA, Material.YELLOW_TERRACOTTA, Material.WHITE_TERRACOTTA, Material.RED_TERRACOTTA, Material.BROWN_TERRACOTTA};
+            for (int y = Math.max(from, h - 12); y < h; y++) data.setBlock(lx, y, lz, band[Math.floorMod(y / 2, band.length)]);
+        }
+        else if (b == Biome.TAIGA || b == Biome.OLD_GROWTH_SPRUCE_TAIGA) { top = rnd.nextInt(3) == 0 ? Material.PODZOL : Material.GRASS_BLOCK; mid = Material.DIRT; }
+        else if (b == Biome.SAVANNA) { top = rnd.nextInt(5) == 0 ? Material.COARSE_DIRT : Material.GRASS_BLOCK; mid = Material.DIRT; }
+        else if (b == Biome.MANGROVE_SWAMP) { top = Material.MUD; mid = Material.MUD; }
+        else if (b == Biome.SNOWY_SLOPES || b == Biome.ICE_SPIKES || h > 118) { top = Material.SNOW_BLOCK; mid = Material.SNOW_BLOCK; low = h > 130 ? Material.PACKED_ICE : Material.STONE; }
+        else { top = Material.GRASS_BLOCK; mid = Material.DIRT; }
+        if (under && top != Material.MUD) { top = rnd.nextInt(6) == 0 ? Material.GRAVEL : (rnd.nextInt(8) == 0 ? Material.CLAY : Material.SAND); mid = Material.SAND; }
+        if (h < from) return;
+        data.setBlock(lx, h, lz, top);
+        for (int y = h - 1; y >= Math.max(from, h - depth); y--) data.setBlock(lx, y, lz, mid);
+        if (low != null) for (int y = h - depth - 1; y >= Math.max(from, h - depth - 3); y--) data.setBlock(lx, y, lz, low);
+        boolean snowy = b == Biome.SNOWY_PLAINS || b == Biome.SNOWY_TAIGA || b == Biome.GROVE;
+        if (!under && snowy && top == Material.GRASS_BLOCK) data.setBlock(lx, h + 1, lz, Material.SNOW);
+    }
+
     @Override public boolean shouldGenerateNoise() { return false; }
-    @Override public boolean shouldGenerateSurface() { return true; }
+    @Override public boolean shouldGenerateSurface() { return false; }
     @Override public boolean shouldGenerateCaves() { return true; }
     @Override public boolean shouldGenerateDecorations() { return true; }
     @Override public boolean shouldGenerateMobs() { return true; }

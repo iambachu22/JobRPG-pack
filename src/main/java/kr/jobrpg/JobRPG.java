@@ -50,6 +50,7 @@ public final class JobRPG extends JavaPlugin {
         Quests.load(mobs);
 
         getServer().getPluginManager().registerEvents(new Quests.Listen(), this);
+        getServer().getPluginManager().registerEvents(new VillageBuilder.Protect(), this);
         getServer().getPluginManager().registerEvents(new CombatListener(this), this);
         getServer().getPluginManager().registerEvents(new InputListener(this), this);
         getServer().getPluginManager().registerEvents(new MobListener(this), this);
@@ -102,11 +103,11 @@ public final class JobRPG extends JavaPlugin {
 
     /** 오픈월드를 찾거나 새로 만들고, 처음이면 시작 마을·월드 경계·NPC 준비 */
     private void setupWorld() {
-        org.bukkit.World w = null;
-        for (org.bukkit.World o : Bukkit.getWorlds()) if (o.getGenerator() instanceof MapGenerator) { w = o; break; }
+        NamespacedKey worldKey = new NamespacedKey(this, "openworld2");
+        org.bukkit.World w = Bukkit.getWorld(worldKey);
         if (w == null) {
             getLogger().info("오픈월드를 만드는 중... (처음 한 번은 시간이 걸립니다)");
-            org.bukkit.WorldCreator wc = org.bukkit.WorldCreator.ofKey(new NamespacedKey(this, "openworld"))
+            org.bukkit.WorldCreator wc = org.bukkit.WorldCreator.ofKey(worldKey)
                     .generator(new MapGenerator(worldMap())).biomeProvider(worldMap())
                     .environment(org.bukkit.World.Environment.NORMAL);
             w = wc.createWorld();
@@ -115,20 +116,13 @@ public final class JobRPG extends JavaPlugin {
         mapWorld = w;
         NamespacedKey key = new NamespacedKey(this, "setup");
         if (!w.getPersistentDataContainer().has(key, org.bukkit.persistence.PersistentDataType.BYTE)) {
-            int y = ((MapGenerator) w.getGenerator()).height(w.getSeed(), 0, 0) + 1;
-            w.getChunkAt(0, 0).load();
-            w.setSpawnLocation(0, y, 0);
+            getLogger().info("시작 마을을 짓는 중...");
+            org.bukkit.Location[] npc = VillageBuilder.build(w);
+            w.setSpawnLocation(0, MapGenerator.VILLAGE_Y + 1, 7);
             w.getWorldBorder().setCenter(0, 0);
             w.getWorldBorder().setSize(WorldMap.HALF * 2);
-            org.bukkit.Location s = w.getSpawnLocation();
-            String[][] list = {{"master", "3"}, {"board", "-3"}};
-            for (String[] e : list) {
-                int x = s.getBlockX() + Integer.parseInt(e[1]), z = s.getBlockZ() + 2;
-                w.getChunkAt(x >> 4, z >> 4).load();
-                org.bukkit.Location l = new org.bukkit.Location(w, x + 0.5, w.getHighestBlockYAt(x, z) + 1, z + 0.5);
-                l.setYaw(180);
-                Quests.spawnNpc(l, e[0]);
-            }
+            Quests.spawnNpc(npc[0], "master");
+            Quests.spawnNpc(npc[1], "board");
             w.getPersistentDataContainer().set(key, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
             getLogger().info("시작 마을 (0,0) · 월드 크기 " + (WorldMap.HALF * 2) + "칸 · NPC 2명 준비 완료");
         }
