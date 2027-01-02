@@ -424,7 +424,7 @@ public class Village implements InventoryHolder {
         } else it = Items.armor(Items.Slot.values()[rr.nextInt(4)], g, lv);
         p.getInventory().addItem(it).values().forEach(left -> p.getWorld().dropItem(p.getLocation(), left));
         p.playSound(p.getLocation(), g >= 4 ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_CHEST_OPEN, 1f, 1.2f);
-        Fx.particle(p.getLocation().add(0, 1.5, 0), g >= 3 ? Particle.TOTEM_OF_UNDYING : Particle.HAPPY_VILLAGER, 20, 0.5, 0.1);
+        Fx.particle(p.getLocation().add(0, 1.5, 0), g >= 3 ? org.bukkit.Particle.TOTEM_OF_UNDYING : org.bukkit.Particle.HAPPY_VILLAGER, 20, 0.5, 0.1);
         p.sendMessage(C.t("&6[장비 상자] " + Items.GRADE_COLOR[g] + Items.GRADE[g] + " &f장비가 나왔어요! &7" + C.plain(it.getItemMeta().displayName())));
         if (g >= 4) Bukkit.broadcast(C.t("&6[장비 상자] &f" + p.getName() + " &7님이 " + Items.GRADE_COLOR[g] + Items.GRADE[g] + " 장비&7를 뽑았어요!"));
     }

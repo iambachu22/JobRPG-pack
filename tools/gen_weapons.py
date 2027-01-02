@@ -7,9 +7,10 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 S = 256          # 작업 크기
 N = 64           # 결과 크기
-TYPES = ["hammer", "spear", "axe", "dagger", "scythe", "shortbow", "bow", "wand", "staff", "tome"]
+TYPES = ["hammer", "sword", "spear", "axe", "dagger", "scythe", "shortbow", "bow", "wand", "staff", "tome"]
 NAMES = {
     "hammer": ["나무 망치", "강철 전투망치", "대지의 망치", "거인의 철퇴", "천둥신의 망치 묠니르", "라그나로크 파쇄추"],
+    "sword": ["견습 장검", "기사의 장검", "바람가르기", "용살검 발뭉", "검신의 검 엑스칼리버", "천공검 아스트랄"],
     "spear": ["병사의 창", "강철 장창", "뇌명의 창", "용아창", "천룡창 게이볼그", "궁니르"],
     "axe": ["나무꾼의 도끼", "강철 전투도끼", "수호자의 도끼", "성채 파괴자", "거신의 도끼 타이탄", "세계수 절단자"],
     "dagger": ["녹슨 단검", "흑철 단검", "독사의 이빨", "그림자 송곳니", "사신의 단검 녹턴", "공허의 송곳니"],
@@ -179,6 +180,50 @@ def dagger(a, g):
         a.gem(P(58), 9, (190, 90, 255))
         for u, v in ((120, -30), (160, 28), (205, -24)):
             a.spark(P(u, v), 12, PURPLE[2])
+
+
+def sword(a, g):
+    if g == 0:
+        a.shaft(0, 44, 14, LEATHER, bands=[14, 30], band_col=DARKWOOD[1])
+        a.line(P(50, -26), P(50, 26), IRON[1], 12)
+        a.blade([(54, 12, 12), (200, 11, 11), (230, 0, 0)], IRON, fuller=(60, 180, 4))
+        a.disc(P(-6), 10, IRON[1])
+    elif g == 1:   # 기사의 장검: 십자 가드
+        a.shaft(0, 48, 14, LEATHER, bands=[12, 24, 36], band_col=STEEL[1])
+        a.line(P(54, -38), P(54, 38), STEEL[1], 14)
+        a.disc(P(54, -38), 8, STEEL[0]); a.disc(P(54, 38), 8, STEEL[0])
+        a.blade([(58, 14, 14), (220, 12, 12), (254, 0, 0)], STEEL, fuller=(64, 200, 6))
+        a.disc(P(-6), 11, STEEL[0])
+    elif g == 2:   # 바람가르기: 휘어진 날 + 초록 바람
+        a.shaft(0, 48, 14, DARKWOOD, bands=[16, 34], band_col=GREEN[1])
+        a.poly([P(52, -40), P(62, -14), P(62, 14), P(52, 40), P(46, 0)], GREEN[1])
+        prof = []
+        for u in range(58, 250, 8):
+            t = (u - 58) / 192
+            prof.append((u, 14 - 6 * t + 6 * math.sin(t * 3), 12 - 10 * t))
+        prof.append((262, -8, 8))
+        a.blade(prof, STEEL, fuller=(64, 210, 5))
+        for k in range(3):
+            a.arc(P(130 + k * 40, -30), 18, 200, 320, GREEN[2], 4)
+        a.gem(P(54), 8, GREEN[0])
+    elif g == 3:   # 용살검 발뭉: 넓은 날 + 용 비늘 가드
+        a.shaft(0, 50, 16, BLACK, bands=[14, 30, 44], band_col=PURPLE[1])
+        a.poly([P(54, -46), P(70, -20), P(62, 0), P(70, 20), P(54, 46), P(48, 0)], PURPLE[1])
+        a.blade([(64, 20, 20), (150, 22, 22), (230, 16, 16), (268, 0, 0)], BLACK, fuller=(70, 230, 8))
+        a.line(P(74), P(236), PURPLE[2], 4)
+        for u in (100, 150, 200):
+            a.poly([P(u, 20), P(u + 12, 30), P(u + 24, 20)], PURPLE[1])
+        a.gem(P(57), 10, (230, 120, 255))
+    else:          # 엑스칼리버: 금빛 날개 가드 + 빛나는 날
+        a.shaft(0, 50, 16, (80, 60, 140) and [(90, 70, 160), (50, 40, 100)], bands=[12, 26, 40], band_col=GOLD[1])
+        for s_ in (1, -1):
+            a.poly([P(52, 0), P(70, 30 * s_), P(60, 56 * s_), P(48, 44 * s_), P(44, 14 * s_)], GOLD[1])
+            a.poly([P(56, 8 * s_), P(64, 30 * s_), P(56, 44 * s_)], GOLD[0])
+        a.blade([(66, 16, 16), (240, 14, 14), (284, 0, 0)], [(235, 245, 255), (170, 190, 220), (255, 255, 255)], fuller=(74, 250, 6))
+        a.line(P(80), P(250), (120, 200, 255), 4)
+        a.gem(P(56), 11, (90, 180, 255))
+        for u, v in ((150, -40), (230, 36), (290, -20)):
+            a.spark(P(u, v), 12, (220, 240, 255))
 
 
 def hammer(a, g):
@@ -529,6 +574,7 @@ def draw(kind, g, pulling=False):
         return mythic(kind, pulling)
     a = Art()
     if kind == "dagger": dagger(a, g)
+    elif kind == "sword": sword(a, g)
     elif kind == "hammer": hammer(a, g)
     elif kind == "spear": spear(a, g)
     elif kind == "axe": axe(a, g)
@@ -590,7 +636,7 @@ def build(assets):
 
 
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
-LABELS = {"hammer": "망치\n전사", "spear": "창\n창술사", "axe": "도끼\n탱커", "dagger": "단검\n암살자", "scythe": "낫\n뱀파이어",
+LABELS = {"hammer": "망치\n전사", "sword": "장검\n검사", "spear": "창\n창술사", "axe": "도끼\n탱커", "dagger": "단검\n암살자", "scythe": "낫\n뱀파이어",
           "shortbow": "단궁\n궁수", "bow": "장궁\n저격수", "wand": "마법봉\n마법사", "staff": "지팡이\n성직자", "tome": "기도서\n기도술사"}
 
 
@@ -601,7 +647,7 @@ def preview(sprites, out, traits=None):
     W, H = left + cw * 6 + 20, top + ch * len(TYPES) + 40
     im = Image.new("RGB", (W, H), (30, 28, 36))
     d = ImageDraw.Draw(im)
-    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 10직업 x 6등급 · 무기마다 고유 효과", font=title, fill=(255, 230, 160))
+    d.text((20, 18), "JobRPG 직업 무기 (몬스터 드롭) · 11직업 x 6등급 · 무기마다 고유 효과", font=title, fill=(255, 230, 160))
     for g in range(6):
         d.text((left + g * cw + cw // 2, top - 20), GRADES[g], font=font, fill=GRADE_RGB[g], anchor="mm")
     for r, kind in enumerate(TYPES):
@@ -627,9 +673,9 @@ if __name__ == "__main__":
     import re
     traits = {}
     src = os.path.join(root, "plugin", "src", "main", "java", "kr", "jobrpg", "Traits.java")
-    order = ["bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe"]
+    order = ["bow", "staff", "spear", "dagger", "axe", "tome", "hammer", "shortbow", "wand", "scythe", "sword"]
     if os.path.exists(src):
         names = re.findall(r't\(Kind\.\w+, [\d.]+, [\d.]+, "([^"]+)"', open(src, encoding="utf-8").read())
-        for i, n in enumerate(names[:60]):
+        for i, n in enumerate(names[:66]):
             traits[f"{order[i // 6]}_{i % 6}"] = "◆ " + n
     preview(s, sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "weapon-designs.png"), traits)

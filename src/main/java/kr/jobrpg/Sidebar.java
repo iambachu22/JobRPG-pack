@@ -101,8 +101,8 @@ public final class Sidebar {
         if (party != null) {
             lines.add("     ");
             lines.add("&a▶ 파티 " + party.members.size() + "명");
-            for (Player o : Party.online(party)) if (o != p)
-                lines.add(cut("&f" + o.getName(), 10) + " &c" + (int) o.getHealth() + "&8/" + (int) Fx.maxHp(o));
+            for (Player pm : Party.online(party)) if (pm != p)
+                lines.add(cut("&f" + pm.getName(), 10) + " &c" + (int) pm.getHealth() + "&8/" + (int) Fx.maxHp(pm));
         }
         lines.add("    ");
         lines.add("&8/메뉴 · /길찾기");
